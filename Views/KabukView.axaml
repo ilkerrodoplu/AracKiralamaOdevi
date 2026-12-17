@@ -29,7 +29,13 @@
                          SelectedItem="{Binding SeciliMenu, Mode=TwoWay}">
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="vm:MenuOgesi">
-                            <TextBlock Text="{Binding Baslik}" Padding="4,6" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Baslik}" Padding="4,6" />
+                                <Border Classes="rozet" VerticalAlignment="Center"
+                                        IsVisible="{Binding !!Sayi}">
+                                    <TextBlock Text="{Binding Sayi}" />
+                                </Border>
+                            </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>

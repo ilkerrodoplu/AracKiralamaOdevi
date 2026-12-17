@@ -41,19 +41,42 @@ public class KiralamalarimViewModel : ViewModelBase
 
     public bool ListeBosMu => Kiralamalar.Count == 0;
 
+    // Satıra çift tıklanınca seçili kiralamanın detay sayfası açılır; Esc veya Geri kapatır.
+    private bool _detayAcik;
+    public bool DetayAcik
+    {
+        get => _detayAcik;
+        private set
+        {
+            if (SetProperty(ref _detayAcik, value))
+                OnPropertyChanged(nameof(ListeAcik));
+        }
+    }
+
+    public bool ListeAcik => !DetayAcik;
+
     public ICommand YenileCommand { get; }
     public ICommand IptalEtCommand { get; }
+    public ICommand GeriCommand { get; }
 
     public KiralamalarimViewModel()
     {
         YenileCommand = new RelayCommand(Yenile);
         IptalEtCommand = new RelayCommand(IptalEt, IptalEdilebilir);
+        GeriCommand = new RelayCommand(() => DetayAcik = false);
 
         Yenile();
     }
 
+    public void DetayAc()
+    {
+        if (SeciliKiralama is not null)
+            DetayAcik = true;
+    }
+
     private void Yenile()
     {
+        DetayAcik = false;   // liste yenilenince seçim düşer; detay sayfası boş kalmasın
         try
         {
             Kiralamalar.Clear();

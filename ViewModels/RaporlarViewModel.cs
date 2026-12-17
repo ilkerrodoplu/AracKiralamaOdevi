@@ -42,9 +42,9 @@ public class RaporlarViewModel : ViewModelBase
             var bugun = DateTime.Today;
 
             Donemler.Clear();
-            Donemler.Add(RaporDeposu.Donem("Bugün", bugun));
-            Donemler.Add(RaporDeposu.Donem("Son 7 gün", bugun.AddDays(-6)));
-            Donemler.Add(RaporDeposu.Donem("Son 30 gün", bugun.AddDays(-29)));
+            Donemler.Add(RaporDeposu.Donem("Günlük (Bugün)", bugun));
+            Donemler.Add(RaporDeposu.Donem("Haftalık (Son 7 gün)", bugun.AddDays(-6)));
+            Donemler.Add(RaporDeposu.Donem("Aylık (Son 30 gün)", bugun.AddDays(-29)));
             Donemler.Add(RaporDeposu.Donem("Tüm zamanlar", null));
 
             EnCokAraclar.Clear();

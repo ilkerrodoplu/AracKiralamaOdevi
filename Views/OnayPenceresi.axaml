@@ -11,8 +11,8 @@
 
         <StackPanel Grid.Row="1" Orientation="Horizontal"
                     HorizontalAlignment="Right" Spacing="10">
-            <Button Content="Vazgeç" Click="BtnVazgec_Click" />
-            <Button Content="Evet, Onayla" Click="BtnOnayla_Click"
+            <Button Content="Vazgeç" Click="BtnVazgec_Click" IsCancel="True" />
+            <Button Classes="birincil" Content="Evet, Onayla" Click="BtnOnayla_Click"
                     IsDefault="True" />
         </StackPanel>
     </Grid>

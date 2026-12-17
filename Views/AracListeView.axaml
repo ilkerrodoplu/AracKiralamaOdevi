@@ -117,11 +117,13 @@
                         <TextBlock Text="Kiralama talebi" FontWeight="Bold"
                                    Margin="0,10,0,0" />
                         <TextBlock Text="Başlangıç tarihi" FontSize="12" Opacity="0.7" />
-                        <CalendarDatePicker SelectedDate="{Binding Baslangic, Mode=TwoWay}"
+                        <CalendarDatePicker Name="dpBaslangic" CalendarOpened="Takvim_Acildi"
+                                            SelectedDate="{Binding Baslangic, Mode=TwoWay}"
                                             DisplayDateStart="{Binding Bugun}"
                                             HorizontalAlignment="Stretch" />
                         <TextBlock Text="Bitiş tarihi" FontSize="12" Opacity="0.7" />
-                        <CalendarDatePicker SelectedDate="{Binding Bitis, Mode=TwoWay}"
+                        <CalendarDatePicker Name="dpBitis" CalendarOpened="Takvim_Acildi"
+                                            SelectedDate="{Binding Bitis, Mode=TwoWay}"
                                             DisplayDateStart="{Binding Bugun}"
                                             HorizontalAlignment="Stretch" />
 
@@ -134,7 +136,7 @@
                         <TextBlock Text="{Binding TalepBilgi}" Foreground="#2E7D32"
                                    TextWrapping="Wrap" />
 
-                        <Button Content="Kiralama Talebi Gönder"
+                        <Button Classes="birincil" Content="Kiralama Talebi Gönder"
                                 Command="{Binding TalepGonderCommand}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center" />

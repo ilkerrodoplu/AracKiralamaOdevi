@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
 using AracKiralama.Data;
@@ -44,7 +46,7 @@ public class AracListeViewModel : ViewModelBase
         get => _secilenMarka;
         set
         {
-            if (SetProperty(ref _secilenMarka, value ?? Tumu))
+            if (Sec(ref _secilenMarka, value))
             {
                 ModelleriGuncelle();
                 Filtrele();
@@ -58,7 +60,7 @@ public class AracListeViewModel : ViewModelBase
         get => _secilenModel;
         set
         {
-            if (SetProperty(ref _secilenModel, value ?? Tumu))
+            if (Sec(ref _secilenModel, value))
                 Filtrele();
         }
     }
@@ -69,7 +71,7 @@ public class AracListeViewModel : ViewModelBase
         get => _secilenKategori;
         set
         {
-            if (SetProperty(ref _secilenKategori, value ?? Tumu))
+            if (Sec(ref _secilenKategori, value))
                 Filtrele();
         }
     }
@@ -80,7 +82,7 @@ public class AracListeViewModel : ViewModelBase
         get => _secilenYakit;
         set
         {
-            if (SetProperty(ref _secilenYakit, value ?? Tumu))
+            if (Sec(ref _secilenYakit, value))
                 Filtrele();
         }
     }
@@ -91,7 +93,7 @@ public class AracListeViewModel : ViewModelBase
         get => _secilenVites;
         set
         {
-            if (SetProperty(ref _secilenVites, value ?? Tumu))
+            if (Sec(ref _secilenVites, value))
                 Filtrele();
         }
     }
@@ -147,6 +149,14 @@ public class AracListeViewModel : ViewModelBase
     {
         get => _doluTarihMetni;
         set => SetProperty(ref _doluTarihMetni, value);
+    }
+
+    // Takvimlerde seçilemez yapılacak dolu aralıklar (bitiş günü iade günüdür).
+    private List<(DateTime Bas, DateTime Bit)> _doluAraliklar = new();
+    public List<(DateTime Bas, DateTime Bit)> DoluAraliklar
+    {
+        get => _doluAraliklar;
+        private set => SetProperty(ref _doluAraliklar, value);
     }
 
     private DateTime? _baslangic;
@@ -253,24 +263,46 @@ public class AracListeViewModel : ViewModelBase
             SecilenModel = Tumu;
     }
 
+    // Clear() yerine yerinde güncellenir: Clear() ComboBox seçimini null'a çekip
+    // kutuyu boş bırakıyordu. Seçili değer listede kaldıkça seçim korunur.
     private static void Doldur(ObservableCollection<string> hedef,
                                IEnumerable<string> degerler)
     {
-        hedef.Clear();
-        hedef.Add(Tumu);
-        foreach (var d in degerler.Distinct().OrderBy(x => x))
-            hedef.Add(d);
+        var yeni = new List<string> { Tumu };
+        yeni.AddRange(degerler.Distinct().OrderBy(x => x));
+
+        for (int i = hedef.Count - 1; i >= 0; i--)
+            if (!yeni.Contains(hedef[i]))
+                hedef.RemoveAt(i);
+
+        // Kalanlar yeni listenin sıralı alt kümesi; eksikleri yerlerine ekle.
+        for (int i = 0; i < yeni.Count; i++)
+            if (i >= hedef.Count || hedef[i] != yeni[i])
+                hedef.Insert(i, yeni[i]);
+    }
+
+    // Seçili öğe listeden çıkınca ComboBox null gönderir; "Tümü" sayılır ve
+    // değer değişmese de görünümün boş kalmaması için yeniden bildirilir.
+    private bool Sec(ref string alan, string? deger,
+                     [CallerMemberName] string? ad = null)
+    {
+        if (SetProperty(ref alan, deger ?? Tumu, ad)) return true;
+        if (deger is null)
+            Dispatcher.UIThread.Post(() => OnPropertyChanged(ad));
+        return false;
     }
 
     private void Filtrele()
     {
-        string a = Arama.Trim();
+        // Her kelime marka, model veya plakada geçmeli ("Renault Clio", "clio 39").
+        string[] kelimeler = DogrulamaServisi.AramaMetni(Arama)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
         bool ucretFiltresiVar = false;
         decimal maks = 0;
 
         if (!string.IsNullOrWhiteSpace(MaksUcret))
         {
-            if (decimal.TryParse(MaksUcret.Trim(), out maks) && maks > 0)
+            if (DogrulamaServisi.Ondalik(MaksUcret, out maks) && maks > 0)
             {
                 ucretFiltresiVar = true;
                 FiltreHata = "";
@@ -286,10 +318,7 @@ public class AracListeViewModel : ViewModelBase
         }
 
         var sonuc = _tumu.Where(x =>
-            (a.Length == 0
-                || x.Marka.Contains(a, StringComparison.OrdinalIgnoreCase)
-                || x.Model.Contains(a, StringComparison.OrdinalIgnoreCase)
-                || x.Plaka.Contains(a, StringComparison.OrdinalIgnoreCase))
+            kelimeler.All(DogrulamaServisi.AramaMetni($"{x.Marka} {x.Model} {x.Plaka}").Contains)
             && (SecilenMarka == Tumu || x.Marka == SecilenMarka)
             && (SecilenModel == Tumu || x.Model == SecilenModel)
             && (SecilenKategori == Tumu || x.Kategori == SecilenKategori)
@@ -308,6 +337,8 @@ public class AracListeViewModel : ViewModelBase
 
     private void DoluTarihleriGuncelle()
     {
+        DoluAraliklar = new();
+
         if (SeciliArac is null)
         {
             DoluTarihMetni = "";
@@ -322,10 +353,14 @@ public class AracListeViewModel : ViewModelBase
 
         try
         {
-            var dolu = KiralamaDeposu.AracDoluTarihleri(SeciliArac.Id);
+            var dolu = KiralamaDeposu.AracDoluAraliklar(SeciliArac.Id);
+            DoluAraliklar = dolu.Select(d => (d.Bas, d.Bit)).ToList();
             DoluTarihMetni = dolu.Count == 0
                 ? "Aktif veya onaylı rezervasyon bulunmuyor."
-                : "Dolu tarihler: " + string.Join(", ", dolu);
+                : "Dolu tarihler (takvimde seçilemez): " + string.Join(", ", dolu.Select(d =>
+                    d.Gecikmis
+                        ? $"{d.Bas:dd.MM.yyyy} - iade edilene kadar (gecikmiş)"
+                        : $"{d.Bas:dd.MM.yyyy} - {d.Bit:dd.MM.yyyy}"));
         }
         catch (SqliteException)
         {
@@ -335,6 +370,7 @@ public class AracListeViewModel : ViewModelBase
 
     private void Hesapla()
     {
+        TalepHata = "";   // tarih/araç değişti: önceki gönderim hatası artık geçersiz
         if (SeciliArac is null || Baslangic is null || Bitis is null)
         {
             HesapMetni = "";
@@ -412,7 +448,8 @@ public class AracListeViewModel : ViewModelBase
         string? hata = KiralamaServisi.TalepOlustur(SeciliArac, Baslangic, Bitis);
         if (hata is not null)
         {
-            TalepHata = hata;
+            // Aynı uyarı zaten HesapUyari'da görünüyorsa ikinci kez yazma.
+            TalepHata = hata == HesapUyari ? "" : hata;
             return;
         }
 

@@ -24,6 +24,26 @@ public class Kiralama
     public int? TeslimKilometre { get; set; }
     public string TeslimTarihi { get; set; } = "";
     public string TeslimHasarNotu { get; set; } = "";
+    public int? IadeKilometre { get; set; }
+    public string IadeTarihi { get; set; } = "";
+    public string IadeHasarNotu { get; set; } = "";
+
+    public string TeslimIadeMetni
+    {
+        get
+        {
+            if (TeslimKilometre is null) return "Teslim/iade kaydı bulunmuyor.";
+            string metin = $"Teslim: {TeslimTarihi} · {TeslimKilometre:N0} km · " +
+                           NotMetni(TeslimHasarNotu);
+            if (IadeKilometre is not null)
+                metin += $"\nİade: {IadeTarihi} · {IadeKilometre:N0} km · " +
+                         NotMetni(IadeHasarNotu);
+            return metin;
+        }
+    }
+
+    private static string NotMetni(string not) =>
+        string.IsNullOrWhiteSpace(not) ? "Hasar kaydı yok" : $"Hasar notu: {not}";
 
     public int GunSayisi => (BitisTarihi.Date - BaslangicTarihi.Date).Days;
 
@@ -31,8 +51,11 @@ public class Kiralama
     public bool Gecikmis =>
         Durum == KiralamaDurumu.Kiralandi && BitisTarihi.Date < DateTime.Today;
 
+    public int GecikmeGunu =>
+        Gecikmis ? (DateTime.Today - BitisTarihi.Date).Days : 0;
+
     public string DurumMetni =>
-        Gecikmis ? "Kiralandı (Gecikmiş)" : DurumAdi(Durum);
+        Gecikmis ? $"Kiralandı ({GecikmeGunu} gün gecikmiş)" : DurumAdi(Durum);
 
     public string TarihAraligi =>
         $"{BaslangicTarihi:dd.MM.yyyy} - {BitisTarihi:dd.MM.yyyy}";

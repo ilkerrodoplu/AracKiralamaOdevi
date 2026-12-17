@@ -16,7 +16,7 @@
 
             <TextBlock Text="Kiralama sayıları ve tamamlanan kiralama geliri"
                        FontWeight="Bold" Margin="0,8,0,0" />
-            <Grid ColumnDefinitions="140,120,140,140">
+            <Grid ColumnDefinitions="170,120,140,140">
                 <TextBlock Grid.Column="0" Text="Dönem" Opacity="0.7" />
                 <TextBlock Grid.Column="1" Text="Talep" Opacity="0.7" />
                 <TextBlock Grid.Column="2" Text="Tamamlanan" Opacity="0.7" />
@@ -25,7 +25,7 @@
             <ItemsControl ItemsSource="{Binding Donemler}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="m:DonemSatiri">
-                        <Grid ColumnDefinitions="140,120,140,140" Margin="0,2">
+                        <Grid ColumnDefinitions="170,120,140,140" Margin="0,2">
                             <TextBlock Grid.Column="0" Text="{Binding Donem}" />
                             <TextBlock Grid.Column="1" Text="{Binding Talep}" />
                             <TextBlock Grid.Column="2" Text="{Binding Tamamlanan}" />

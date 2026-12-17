@@ -23,15 +23,13 @@ public static class KiralamaDeposu
                k.GunlukUcret, k.ToplamUcret, k.Durum, k.TalepTarihi,
                u.AdSoyad, u.Eposta, u.Telefon,
                a.Marka || ' ' || a.Model, a.Plaka, a.Kilometre,
-               (SELECT Kilometre FROM TeslimIade
-                WHERE KiralamaId = k.Id AND Tur = 'Teslim'),
-               (SELECT Tarih FROM TeslimIade
-                WHERE KiralamaId = k.Id AND Tur = 'Teslim'),
-               (SELECT HasarNotu FROM TeslimIade
-                WHERE KiralamaId = k.Id AND Tur = 'Teslim')
+               t.Kilometre, t.Tarih, t.HasarNotu,
+               i.Kilometre, i.Tarih, i.HasarNotu
         FROM Kiralamalar k
         JOIN Kullanicilar u ON u.Id = k.MusteriId
-        JOIN Araclar a ON a.Id = k.AracId ";
+        JOIN Araclar a ON a.Id = k.AracId
+        LEFT JOIN TeslimIade t ON t.KiralamaId = k.Id AND t.Tur = 'Teslim'
+        LEFT JOIN TeslimIade i ON i.KiralamaId = k.Id AND i.Tur = 'Iade' ";
 
     public static List<Kiralama> TumunuListele()
     {
@@ -87,9 +85,20 @@ public static class KiralamaDeposu
     {
         using var baglanti = Veritabani.BaglantiAc();
         using var komut = baglanti.CreateCommand();
-        komut.CommandText = Secim +
-            "WHERE k.Durum = 'Onaylandi' ORDER BY k.BaslangicTarihi ASC, k.Id DESC;";
+        // Bitişi geçmiş onaylı kayıtlar artık teslim edilemez (KiralamaServisi.Teslim).
+        komut.CommandText = Secim + @"
+            WHERE k.Durum = 'Onaylandi' AND k.BitisTarihi >= $t
+            ORDER BY k.BaslangicTarihi ASC, k.Id DESC;";
+        komut.Parameters.AddWithValue("$t", Bugun);
         return ListeOku(komut);
+    }
+
+    public static int BekleyenSayisi()
+    {
+        using var baglanti = Veritabani.BaglantiAc();
+        using var komut = baglanti.CreateCommand();
+        komut.CommandText = "SELECT COUNT(*) FROM Kiralamalar WHERE Durum = 'Beklemede';";
+        return Convert.ToInt32(komut.ExecuteScalar());
     }
 
     public static List<Kiralama> GecikenleriListele()
@@ -128,17 +137,19 @@ public static class KiralamaDeposu
     }
 
     // Seçili aracın onaylı veya kirada olan güncel/gelecek tarih aralıklarını döndürür.
-    public static List<string> AracDoluTarihleri(int aracId)
+    // İade edilmemiş (gecikmiş olsa bile) kiralama her zaman listelenir; bitişi,
+    // Cakisiyor() ile aynı kuralla en erken yarın sayılır.
+    public static List<(DateTime Bas, DateTime Bit, bool Gecikmis)> AracDoluAraliklar(int aracId)
     {
-        var liste = new List<string>();
+        var liste = new List<(DateTime, DateTime, bool)>();
         using var baglanti = Veritabani.BaglantiAc();
         using var komut = baglanti.CreateCommand();
         komut.CommandText = @"
-            SELECT BaslangicTarihi, BitisTarihi
+            SELECT BaslangicTarihi, BitisTarihi, Durum
             FROM Kiralamalar
             WHERE AracId = $a
               AND Durum IN ('Onaylandi', 'Kiralandi')
-              AND BitisTarihi >= $bugun
+              AND (BitisTarihi >= $bugun OR Durum = 'Kiralandi')
             ORDER BY BaslangicTarihi ASC;";
         komut.Parameters.AddWithValue("$a", aracId);
         komut.Parameters.AddWithValue("$bugun", Bugun);
@@ -148,7 +159,10 @@ public static class KiralamaDeposu
         {
             DateTime bas = Tarih(okuyucu.GetString(0));
             DateTime bit = Tarih(okuyucu.GetString(1));
-            liste.Add($"{bas:dd.MM.yyyy} - {bit:dd.MM.yyyy}");
+            bool kirada = okuyucu.GetString(2) == "Kiralandi";
+            DateTime yarin = DateTime.Today.AddDays(1);
+            liste.Add((bas, kirada && bit < yarin ? yarin : bit,
+                       kirada && bit < DateTime.Today));
         }
         return liste;
     }
@@ -164,6 +178,8 @@ public static class KiralamaDeposu
     }
 
     // Onaylanmış veya kiralanmış kayıtlarla tarih aralığı çakışıyor mu?
+    // İade edilmemiş araç, bitiş tarihi geçmiş olsa da en az bugün dolu sayılır.
+    // ponytail: gecikmiş aracın dönüşü bilinmez; yarından sonrası için Teslim kontrolü korur.
     public static bool Cakisiyor(int aracId, DateTime baslangic,
                                  DateTime bitis, int haricId)
     {
@@ -175,7 +191,9 @@ public static class KiralamaDeposu
               AND Durum IN ('Onaylandi', 'Kiralandi')
               AND Id <> $h
               AND BaslangicTarihi < $bit
-              AND BitisTarihi > $bas;";
+              AND (CASE WHEN Durum = 'Kiralandi'
+                        THEN MAX(BitisTarihi, $yarin) ELSE BitisTarihi END) > $bas;";
+        komut.Parameters.AddWithValue("$yarin", Metin(DateTime.Today.AddDays(1)));
         komut.Parameters.AddWithValue("$a", aracId);
         komut.Parameters.AddWithValue("$h", haricId);
         komut.Parameters.AddWithValue("$bas", Metin(baslangic));
@@ -282,10 +300,6 @@ public static class KiralamaDeposu
         using var o = komut.ExecuteReader();
         while (o.Read())
         {
-            string teslimTarih = "";
-            if (!o.IsDBNull(16))
-                teslimTarih = Tarih(o.GetString(16)).ToString("dd.MM.yyyy");
-
             liste.Add(new Kiralama
             {
                 Id = o.GetInt32(0),
@@ -304,10 +318,16 @@ public static class KiralamaDeposu
                 Plaka = o.GetString(13),
                 AracKilometre = o.GetInt32(14),
                 TeslimKilometre = o.IsDBNull(15) ? null : o.GetInt32(15),
-                TeslimTarihi = teslimTarih,
-                TeslimHasarNotu = o.IsDBNull(17) ? "" : o.GetString(17)
+                TeslimTarihi = TarihMetni(o, 16),
+                TeslimHasarNotu = o.IsDBNull(17) ? "" : o.GetString(17),
+                IadeKilometre = o.IsDBNull(18) ? null : o.GetInt32(18),
+                IadeTarihi = TarihMetni(o, 19),
+                IadeHasarNotu = o.IsDBNull(20) ? "" : o.GetString(20)
             });
         }
         return liste;
     }
+
+    private static string TarihMetni(SqliteDataReader o, int i) =>
+        o.IsDBNull(i) ? "" : Tarih(o.GetString(i)).ToString("dd.MM.yyyy");
 }

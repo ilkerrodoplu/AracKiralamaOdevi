@@ -12,14 +12,14 @@
                  PlaceholderText="ornek@eposta.com" />
 
         <TextBlock Text="Parola" />
-        <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" />
+        <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
 
         <TextBlock Text="{Binding Hata}" Foreground="#C62828"
                    TextWrapping="Wrap" />
         <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
                    TextWrapping="Wrap" />
 
-        <Button Content="Giriş Yap" Command="{Binding GirisYapCommand}"
+        <Button Classes="birincil" Content="Giriş Yap" Command="{Binding GirisYapCommand}"
                 IsDefault="True" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" />
         <Button Content="Hesabınız yok mu? Kayıt olun"

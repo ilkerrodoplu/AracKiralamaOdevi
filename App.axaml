@@ -44,15 +44,16 @@
             <Setter Property="CornerRadius" Value="22" />
             <Setter Property="Background" Value="#1565C0" />
         </Style>
+        <!-- Dolgu rengi + beyaz yazı: açık ve koyu temada aynı okunurlukta -->
         <Style Selector="Border.rozet">
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="8,2" />
-            <Setter Property="Background" Value="#261565C0" />
+            <Setter Property="Background" Value="#1565C0" />
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
         <Style Selector="Border.rozet > TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#1565C0" />
+            <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="Button.birincil">
             <Setter Property="Background" Value="#1565C0" />
@@ -60,6 +61,23 @@
         </Style>
         <Style Selector="Button.tehlike">
             <Setter Property="Background" Value="#C62828" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <!-- Fluent temasının üzerine gelme/basma renkleri sınıf rengini ezmesin -->
+        <Style Selector="Button.birincil:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0D47A1" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.birincil:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0B3C8C" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.tehlike:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#B71C1C" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.tehlike:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#8E1616" />
             <Setter Property="Foreground" Value="White" />
         </Style>
     </Application.Styles>

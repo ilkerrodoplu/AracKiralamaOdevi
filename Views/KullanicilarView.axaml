@@ -34,7 +34,7 @@
                 <WrapPanel>
                     <Button Content="Rolü Ata" Command="{Binding RolAtaCommand}"
                             Margin="0,0,8,6" />
-                    <Button Content="Personeli Kaldır"
+                    <Button Classes="tehlike" Content="Personeli Kaldır"
                             Command="{Binding PersonelKaldirCommand}"
                             Margin="0,0,8,6" />
                     <Button Content="Aktifleştir"
@@ -52,10 +52,10 @@
                 <TextBox Text="{Binding Telefon, Mode=TwoWay}"
                          PlaceholderText="05XX XXX XX XX" />
                 <TextBlock Text="Parola" FontSize="12" Opacity="0.7" />
-                <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" />
+                <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
                 <TextBlock Text="En az 8 karakter; 1 büyük harf, 1 küçük harf ve 1 rakam."
                            FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
-                <Button Content="Personel Ekle" Command="{Binding PersonelEkleCommand}"
+                <Button Classes="birincil" Content="Personel Ekle" Command="{Binding PersonelEkleCommand}"
                         Margin="0,4,0,0" />
 
                 <TextBlock Text="{Binding Hata}" Foreground="#C62828"

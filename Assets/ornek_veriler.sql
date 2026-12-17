@@ -1,4 +1,3 @@
--- Active: 1797508722105@@127.0.0.1@3306
 -- Araç Kiralama Yönetim Sistemi - Örnek (Sahte) Veriler (İsteğe Bağlı)
 -- Bu dosya uygulama açılışında otomatik ÇALIŞTIRILMAZ.
 -- Deneme araçları, kullanıcıları ve kiralamaları Assets/arac.db veritabanına eklemek istediğinizde
@@ -78,3 +77,4 @@ WHERE m.Eposta LIKE '%@ornek.com' AND k.Durum = 'IadeEdildi';
 -- DELETE FROM TeslimIade WHERE KiralamaId IN (SELECT k.Id FROM Kiralamalar k JOIN Kullanicilar u ON u.Id = k.MusteriId WHERE u.Eposta LIKE '%@ornek.com');
 -- DELETE FROM Kiralamalar WHERE MusteriId IN (SELECT Id FROM Kullanicilar WHERE Eposta LIKE '%@ornek.com');
 -- DELETE FROM Kullanicilar WHERE Eposta LIKE '%@ornek.com';
+-- DELETE FROM Araclar WHERE Plaka BETWEEN '39 ABC 101' AND '39 ABC 110' AND Id NOT IN (SELECT AracId FROM Kiralamalar);

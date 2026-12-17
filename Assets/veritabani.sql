@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS Kiralamalar (
     Durum TEXT NOT NULL DEFAULT 'Beklemede'
         CHECK (Durum IN ('Beklemede', 'Onaylandi', 'Kiralandi', 'IadeEdildi', 'Reddedildi', 'IptalEdildi')),
     TalepTarihi DATE NOT NULL CHECK (date(julianday(TalepTarihi)) IS TalepTarihi),
-    CHECK (BitisTarihi >= BaslangicTarihi)
+    CHECK (BitisTarihi > BaslangicTarihi)
 );
 
 CREATE TABLE IF NOT EXISTS TeslimIade (
@@ -55,4 +55,5 @@ CREATE TABLE IF NOT EXISTS TeslimIade (
 );
 
 -- Şema sürümü: 2 = DATE tarihleri, rol/durum/tür CHECK kısıtları.
-PRAGMA user_version = 2;
+--              3 = bitiş tarihi başlangıçtan kesin sonra (BitisTarihi > BaslangicTarihi).
+PRAGMA user_version = 3;

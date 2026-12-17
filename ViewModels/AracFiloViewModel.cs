@@ -163,6 +163,8 @@ public class AracFiloViewModel : ViewModelBase
         set => SetProperty(ref _bilgi, value);
     }
 
+    public bool ListeBosMu => Araclar.Count == 0;
+
     public ICommand YenileCommand { get; }
     public ICommand EkleCommand { get; }
     public ICommand GuncelleCommand { get; }
@@ -188,9 +190,15 @@ public class AracFiloViewModel : ViewModelBase
     {
         try
         {
+            int? seciliId = SeciliArac?.Id;
             Araclar.Clear();
             foreach (var a in AracDeposu.TumunuListele())
                 Araclar.Add(a);
+            OnPropertyChanged(nameof(ListeBosMu));
+
+            // Seçim korunur; tablo ile form birbirinden kopmaz.
+            if (seciliId is not null)
+                SeciliArac = Araclar.FirstOrDefault(a => a.Id == seciliId.Value);
         }
         catch (SqliteException)
         {
@@ -292,7 +300,7 @@ public class AracFiloViewModel : ViewModelBase
             Hata = "Kilometre geçerli bir sayı olmalıdır.";
             return null;
         }
-        if (!decimal.TryParse(GunlukUcret, out decimal ucret))
+        if (!DogrulamaServisi.Ondalik(GunlukUcret, out decimal ucret))
         {
             Hata = "Günlük ücret geçerli bir sayı olmalıdır.";
             return null;
@@ -325,9 +333,9 @@ public class AracFiloViewModel : ViewModelBase
         Hata = hata ?? "";
         if (hata is not null) return;
 
-        Bilgi = "Araç eklendi.";
         Yenile();
         FormuTemizle();
+        Bilgi = "Araç eklendi.";
     }
 
     private bool AracSecili() => SeciliArac is not null;
@@ -344,8 +352,8 @@ public class AracFiloViewModel : ViewModelBase
         Hata = hata ?? "";
         if (hata is not null) return;
 
-        Bilgi = "Araç güncellendi.";
         Yenile();
+        Bilgi = "Araç güncellendi.";
     }
 
     private async void Sil()
@@ -359,11 +367,12 @@ public class AracFiloViewModel : ViewModelBase
 
         string? hata = YonetimServisi.AracSil(SeciliArac.Id);
         Hata = hata ?? "";
-        Bilgi = hata is null ? "Araç silindi." : "";
+        Bilgi = "";
         if (hata is not null) return;
 
         Yenile();
         FormuTemizle();
+        Bilgi = "Araç silindi.";
     }
 
     private void FormuTemizle()
@@ -380,5 +389,7 @@ public class AracFiloViewModel : ViewModelBase
         Vites = "Manuel";
         SecilenDurum = Durumlar[0];
         FotografYolu = "";
+        Hata = "";
+        Bilgi = "";
     }
 }

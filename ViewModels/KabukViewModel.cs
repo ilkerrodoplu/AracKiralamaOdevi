@@ -3,15 +3,25 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using AracKiralama.Data;
 using AracKiralama.Models;
 using AracKiralama.Services;
 
 namespace AracKiralama.ViewModels;
 
-public class MenuOgesi
+public class MenuOgesi : ViewModelBase
 {
     public string Baslik { get; }
     public string Anahtar { get; }
+
+    // Menüde başlığın yanında gösterilen sayı (0 ise gizli).
+    private int _sayi;
+    public int Sayi
+    {
+        get => _sayi;
+        set => SetProperty(ref _sayi, value);
+    }
 
     public MenuOgesi(string baslik, string anahtar)
     {
@@ -41,7 +51,10 @@ public class KabukViewModel : ViewModelBase
         set
         {
             if (SetProperty(ref _seciliMenu, value) && value is not null)
+            {
                 Ekran = EkranOlustur(value.Anahtar);
+                SayilariGuncelle();
+            }
         }
     }
 
@@ -67,11 +80,28 @@ public class KabukViewModel : ViewModelBase
             SeciliMenu = Menu[0];
     }
 
-    private static ViewModelBase EkranOlustur(string anahtar)
+    // Personel menüsündeki "Talepler" yanında bekleyen talep sayısını tazeler.
+    public void SayilariGuncelle()
+    {
+        foreach (var m in Menu)
+        {
+            if (m.Anahtar != "Talepler") continue;
+            try
+            {
+                m.Sayi = KiralamaDeposu.BekleyenSayisi();
+            }
+            catch (SqliteException)
+            {
+                m.Sayi = 0;
+            }
+        }
+    }
+
+    private ViewModelBase EkranOlustur(string anahtar)
     {
         if (anahtar == "Araclar") return new AracListeViewModel();
         if (anahtar == "Kiralamalarim") return new KiralamalarimViewModel();
-        if (anahtar == "Talepler") return new TaleplerViewModel();
+        if (anahtar == "Talepler") return new TaleplerViewModel(SayilariGuncelle);
         if (anahtar == "TeslimIade") return new TeslimIadeViewModel();
         if (anahtar == "GunlukOzet") return new GunlukOzetViewModel();
         if (anahtar == "AracFilosu") return new AracFiloViewModel();

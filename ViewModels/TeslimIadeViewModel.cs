@@ -45,6 +45,10 @@ public class TeslimIadeViewModel : ViewModelBase
                             $"Teslim tarihi: {value.TeslimTarihi} · " +
                             $"Teslim km: {value.TeslimKilometre:N0} · " +
                             $"Teslim notu: {notMetni}";
+                        if (value.Gecikmis)
+                            TeslimBilgisi +=
+                                $"\n⚠ Planlanan iade: {value.BitisTarihi:dd.MM.yyyy} · " +
+                                $"{value.GecikmeGunu} gün gecikmiş";
                     }
                     else
                     {

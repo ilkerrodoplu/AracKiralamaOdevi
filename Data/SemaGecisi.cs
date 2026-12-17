@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 
 namespace AracKiralama.Data;
 
-// Eski veritabanlarını (tarihler TEXT, kısıtsız) yeni şemaya (DATE, CHECK kısıtlı) taşır; kayıtlar korunur.
+// Eski veritabanlarını (tarihler TEXT, kısıtsız / v2) güncel şemaya (DATE, CHECK kısıtlı, v3) taşır; kayıtlar korunur.
 public static class SemaGecisi
 {
     private const string GecisSql = @"CREATE TABLE Kullanicilar_yeni (
@@ -48,9 +48,11 @@ CREATE TABLE Kiralamalar_yeni (
     Durum TEXT NOT NULL DEFAULT 'Beklemede'
         CHECK (Durum IN ('Beklemede', 'Onaylandi', 'Kiralandi', 'IadeEdildi', 'Reddedildi', 'IptalEdildi')),
     TalepTarihi DATE NOT NULL CHECK (date(julianday(TalepTarihi)) IS TalepTarihi),
-    CHECK (BitisTarihi >= BaslangicTarihi)
+    CHECK (BitisTarihi > BaslangicTarihi)
 );
-INSERT INTO Kiralamalar_yeni (Id, MusteriId, AracId, BaslangicTarihi, BitisTarihi, GunlukUcret, ToplamUcret, Durum, TalepTarihi) SELECT Id, MusteriId, AracId, BaslangicTarihi, BitisTarihi, GunlukUcret, ToplamUcret, Durum, TalepTarihi FROM Kiralamalar;
+-- v3 kuralına (bitiş > başlangıç) uymayan eski kayıtların bitişi başlangıçtan bir gün sonraya alınır;
+-- aksi halde taşıma CHECK hatasıyla durur ve uygulama açılamaz.
+INSERT INTO Kiralamalar_yeni (Id, MusteriId, AracId, BaslangicTarihi, BitisTarihi, GunlukUcret, ToplamUcret, Durum, TalepTarihi) SELECT Id, MusteriId, AracId, BaslangicTarihi, CASE WHEN BitisTarihi > BaslangicTarihi THEN BitisTarihi ELSE date(BaslangicTarihi, '+1 day') END, GunlukUcret, ToplamUcret, Durum, TalepTarihi FROM Kiralamalar;
 DROP TABLE Kiralamalar;
 ALTER TABLE Kiralamalar_yeni RENAME TO Kiralamalar;
 
@@ -68,7 +70,7 @@ INSERT INTO TeslimIade_yeni (Id, KiralamaId, Tur, Tarih, Kilometre, HasarNotu, P
 DROP TABLE TeslimIade;
 ALTER TABLE TeslimIade_yeni RENAME TO TeslimIade;
 
-PRAGMA user_version = 2;";
+PRAGMA user_version = 3;";
 
     public static void Uygula()
     {
@@ -79,7 +81,7 @@ PRAGMA user_version = 2;";
         using var surum = baglanti.CreateCommand();
         surum.CommandText = "PRAGMA user_version;";
         long mevcut = (long)(surum.ExecuteScalar() ?? 0L);
-        if (mevcut >= 2) return;
+        if (mevcut >= 3) return;
 
         using var var_mi = baglanti.CreateCommand();
         var_mi.CommandText =

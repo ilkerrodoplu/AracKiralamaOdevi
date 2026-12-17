@@ -162,6 +162,10 @@ public static class KiralamaServisi
                 return "Bakımda veya pasif araç teslim edilemez.";
             if (k.BitisTarihi.Date < DateTime.Today)
                 return "Kiralama süresi geçmiş; araç teslim edilemez.";
+            // Erken teslim, aradaki günlerde başka bir onaylı rezervasyonu bozabilir.
+            if (k.BaslangicTarihi.Date > DateTime.Today)
+                return $"Kiralama {k.BaslangicTarihi:dd.MM.yyyy} tarihinde başlıyor; " +
+                       "araç başlangıç gününden önce teslim edilemez.";
 
             // Aynı araç hâlâ başka bir müşteride veya gecikmiş durumda olamaz.
             var teslimde = KiralamaDeposu.AracaGoreKiradaki(k.AracId);

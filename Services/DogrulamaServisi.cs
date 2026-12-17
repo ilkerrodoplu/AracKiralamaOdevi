@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq;
 
 namespace AracKiralama.Services;
@@ -5,6 +6,17 @@ namespace AracKiralama.Services;
 // Her metot hata varsa mesajı, yoksa null döndürür.
 public static class DogrulamaServisi
 {
+    // Ondalık ayırıcı olarak hem virgül hem nokta kabul edilir, binlik ayırıcı kabul edilmez.
+    // (tr-TR kültüründe "1200.50" binlik sanılıp 120050 olarak okunuyordu.)
+    public static bool Ondalik(string? metin, out decimal sonuc) =>
+        decimal.TryParse((metin ?? "").Trim().Replace(',', '.'),
+                         NumberStyles.AllowDecimalPoint,
+                         CultureInfo.InvariantCulture, out sonuc);
+
+    // Türkçe büyük/küçük harf duyarsız karşılaştırma için: İ, I, ı, i hepsi "i" olur.
+    public static string AramaMetni(string metin) =>
+        metin.ToLower(new CultureInfo("tr-TR")).Replace('ı', 'i');
+
     public static string? AdSoyad(string? deger)
     {
         if (string.IsNullOrWhiteSpace(deger))

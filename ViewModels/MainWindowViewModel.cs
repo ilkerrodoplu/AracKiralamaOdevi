@@ -32,9 +32,10 @@ public class MainWindowViewModel : ViewModelBase
         {
             baslangicHata = ex.Message;
         }
-        catch (SqliteException)
+        catch (SqliteException ex)
         {
-            baslangicHata = "Veritabanı başlatılamadı. Dosya izinlerini kontrol edin.";
+            // Asıl SQLite mesajı gösterilir; "izin" dışındaki nedenler de anlaşılabilsin.
+            baslangicHata = $"Veritabanı başlatılamadı: {ex.Message}";
         }
         catch (Exception)
         {

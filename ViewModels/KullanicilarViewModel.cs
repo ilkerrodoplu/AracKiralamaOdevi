@@ -177,7 +177,9 @@ public class KullanicilarViewModel : ViewModelBase
         && SeciliKullanici.Aktif;
 
     private bool Aktiflestirilebilir() =>
-        SeciliKullanici is not null && !SeciliKullanici.Aktif;
+        SeciliKullanici is not null
+        && SeciliKullanici.Rol == Rol.Personel
+        && !SeciliKullanici.Aktif;
 
     private void RolAta()
     {

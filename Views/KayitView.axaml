@@ -19,18 +19,18 @@
                  PlaceholderText="05XX XXX XX XX" />
 
         <TextBlock Text="Parola" />
-        <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" />
+        <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
         <TextBlock Text="En az 8 karakter; 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir."
                    FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
 
         <TextBlock Text="Parola (tekrar)" />
-        <TextBox Text="{Binding SifreTekrar, Mode=TwoWay}" PasswordChar="●" />
+        <TextBox Text="{Binding SifreTekrar, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
 
         <TextBlock Text="{Binding Hata}" Foreground="#C62828"
                    TextWrapping="Wrap" />
 
         <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button Content="Kayıt Ol" Command="{Binding KayitOlCommand}"
+            <Button Classes="birincil" Content="Kayıt Ol" Command="{Binding KayitOlCommand}"
                     IsDefault="True" />
             <Button Content="Geri" Command="{Binding GeriCommand}" />
         </StackPanel>
