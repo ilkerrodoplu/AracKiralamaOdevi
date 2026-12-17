@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 using AracKiralama.Data;
 using AracKiralama.Models;
@@ -8,44 +10,85 @@ namespace AracKiralama.Services;
 // Yönetici işlemleri: araç filosu ve kullanıcı yönetimi kuralları.
 public static class YonetimServisi
 {
-    private const string YetkiYok = "Bu işlem için yetkiniz yok.";
+    public const int MaxKilometre = 5_000_000;
+    public const decimal MaxGunlukUcret = 1_000_000m;
+
+    public static readonly string[] Kategoriler =
+        { "Ekonomik", "Konfor", "SUV", "Elektrikli", "Lüks" };
+    public static readonly string[] Yakitlar =
+        { "Benzin", "Dizel", "Hibrit", "Elektrik", "LPG" };
+    public static readonly string[] Vitesler =
+        { "Manuel", "Otomatik" };
+
+    private const string YetkiYok = "Bu işlem için yetkiniz yok veya oturumunuz geçersiz.";
     private const string VeritabaniHata =
         "Veritabanı işlemi sırasında bir hata oluştu. Lütfen tekrar deneyin.";
 
-    private static bool Yonetici => Oturum.Aktif?.Rol == Rol.Yonetici;
-
     // ---- Araç filosu ----
 
-    public static string? AracDogrula(Arac a)
+    public static string? AracDogrula(Arac a, SqliteConnection? baglanti = null,
+                                      SqliteTransaction? islem = null)
     {
-        a.Plaka = a.Plaka.Trim().ToUpperInvariant();
-        a.Marka = a.Marka.Trim();
-        a.Model = a.Model.Trim();
+        a.Plaka = DogrulamaServisi.PlakaDuzenle(a.Plaka);
+        a.Marka = (a.Marka ?? "").Trim();
+        a.Model = (a.Model ?? "").Trim();
+        a.Kategori = (a.Kategori ?? "").Trim();
+        a.Yakit = (a.Yakit ?? "").Trim();
+        a.Vites = (a.Vites ?? "").Trim();
+        a.FotografYolu = (a.FotografYolu ?? "").Trim();
 
         if (string.IsNullOrWhiteSpace(a.Plaka)) return "Plaka boş bırakılamaz.";
-        if (AracDeposu.PlakaVarMi(a.Plaka, a.Id)) return "Bu plaka zaten kayıtlı.";
+        if (a.Plaka.Length < 5 || a.Plaka.Length > 15
+            || !a.Plaka.All(c => (c is >= 'A' and <= 'Z') || (c is >= '0' and <= '9') || c == ' '))
+            return "Plaka 5-15 karakter arasında olmalı ve yalnızca harf, rakam ve boşluk içermelidir.";
+
+        bool plakaVar = baglanti is not null
+            ? AracDeposu.PlakaVarMi(baglanti, islem, a.Plaka, a.Id)
+            : AracDeposu.PlakaVarMi(a.Plaka, a.Id);
+        if (plakaVar) return "Bu plaka zaten kayıtlı.";
+
         if (string.IsNullOrWhiteSpace(a.Marka)) return "Marka boş bırakılamaz.";
+        if (a.Marka.Length > 60 || a.Marka.Any(char.IsControl))
+            return "Marka en fazla 60 karakter olabilir.";
         if (string.IsNullOrWhiteSpace(a.Model)) return "Model boş bırakılamaz.";
-        if (string.IsNullOrWhiteSpace(a.Kategori)) return "Kategori seçilmelidir.";
-        if (string.IsNullOrWhiteSpace(a.Yakit)) return "Yakıt türü seçilmelidir.";
-        if (string.IsNullOrWhiteSpace(a.Vites)) return "Vites türü seçilmelidir.";
+        if (a.Model.Length > 60 || a.Model.Any(char.IsControl))
+            return "Model en fazla 60 karakter olabilir.";
+
+        if (!Kategoriler.Contains(a.Kategori)) return "Geçerli bir kategori seçilmelidir.";
+        if (!Yakitlar.Contains(a.Yakit)) return "Geçerli bir yakıt türü seçilmelidir.";
+        if (!Vitesler.Contains(a.Vites)) return "Geçerli bir vites türü seçilmelidir.";
+
         if (a.ModelYili < 1990 || a.ModelYili > DateTime.Today.Year + 1)
             return "Model yılı geçerli olmalıdır.";
-        if (a.Kilometre < 0) return "Kilometre negatif olamaz.";
-        if (a.GunlukUcret <= 0) return "Günlük ücret pozitif olmalıdır.";
+        if (a.Kilometre < 0 || a.Kilometre > MaxKilometre)
+            return $"Kilometre 0 ile {MaxKilometre:N0} arasında olmalıdır.";
+        if (a.GunlukUcret <= 0 || a.GunlukUcret > MaxGunlukUcret)
+            return $"Günlük ücret 0 ile {MaxGunlukUcret:N0} ₺ arasında olmalıdır.";
+        if (decimal.Round(a.GunlukUcret, 2) != a.GunlukUcret)
+            return "Günlük ücret en fazla 2 ondalık basamak (kuruş) içerebilir.";
+
+        if (a.FotografYolu.Length > 260
+            || (a.FotografYolu.Length > 0 && !Arac.FotografYoluGecerliMi(a.FotografYolu)))
+            return "Fotoğraf yolu geçersiz veya izin verilen klasör dışında.";
+
         return null;
     }
 
     public static string? AracEkle(Arac arac)
     {
-        if (!Yonetici) return YetkiYok;
-
         try
         {
-            string? hata = AracDogrula(arac);
+            using var baglanti = Veritabani.BaglantiAc();
+            using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+
+            if (!Oturum.YetkiliMi(baglanti, islem, Rol.Yonetici))
+                return YetkiYok;
+
+            string? hata = AracDogrula(arac, baglanti, islem);
             if (hata is not null) return hata;
 
-            AracDeposu.Ekle(arac);
+            AracDeposu.Ekle(baglanti, islem, arac);
+            islem.Commit();
             return null;
         }
         catch (SqliteException)
@@ -56,44 +99,104 @@ public static class YonetimServisi
 
     public static string? AracGuncelle(Arac arac)
     {
-        if (!Yonetici) return YetkiYok;
+        string? eskiFoto = null;
 
         try
         {
-            string? hata = AracDogrula(arac);
+            using var baglanti = Veritabani.BaglantiAc();
+            using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+
+            if (!Oturum.YetkiliMi(baglanti, islem, Rol.Yonetici))
+                return YetkiYok;
+
+            var mevcut = AracDeposu.Getir(baglanti, islem, arac.Id);
+            if (mevcut is null) return "Araç bulunamadı.";
+
+            string? hata = AracDogrula(arac, baglanti, islem);
             if (hata is not null) return hata;
 
-            // Kirada olan araç bakıma veya pasife alınamaz.
+            if (arac.Kilometre < mevcut.Kilometre)
+                return "Araç kilometresi mevcut kayıtlı kilometreden düşürülemez.";
+
+            // Kirada olan veya geçerli onaylı rezervasyonu bulunan araç bakıma/pasife alınamaz.
             if (arac.Durum != AracDurumu.Aktif)
             {
-                if (KiralamaDeposu.AracaGoreKiradaki(arac.Id) is not null)
+                if (KiralamaDeposu.AracaGoreKiradaki(baglanti, islem, arac.Id) is not null)
                     return "Araç şu an kirada; iade alınmadan bakıma veya pasife alınamaz.";
+
+                if (KiralamaDeposu.AracinOnayliRezervasyonuVarMi(baglanti, islem, arac.Id))
+                    return "Bu aracın onaylanmış rezervasyonu bulunuyor; önce rezervasyon iptal edilmelidir.";
             }
 
-            AracDeposu.Guncelle(arac);
-            return null;
+            if (!string.Equals(mevcut.FotografYolu, arac.FotografYolu, StringComparison.OrdinalIgnoreCase))
+                eskiFoto = mevcut.FotografYolu;
+
+            AracDeposu.Guncelle(baglanti, islem, arac);
+            islem.Commit();
         }
         catch (SqliteException)
         {
             return "Araç güncellenemedi. Plaka tekrarını ve alanları kontrol edin.";
         }
+
+        if (!string.IsNullOrWhiteSpace(eskiFoto))
+            KullanilmayanYuklemeDosyasiniSil(eskiFoto);
+
+        return null;
     }
 
     public static string? AracSil(int id)
     {
-        if (!Yonetici) return YetkiYok;
+        string? eskiFoto = null;
 
         try
         {
-            if (AracDeposu.KiralamaVarMi(id))
+            using var baglanti = Veritabani.BaglantiAc();
+            using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+
+            if (!Oturum.YetkiliMi(baglanti, islem, Rol.Yonetici))
+                return YetkiYok;
+
+            var mevcut = AracDeposu.Getir(baglanti, islem, id);
+            if (mevcut is null) return "Araç bulunamadı.";
+
+            if (AracDeposu.KiralamaVarMi(baglanti, islem, id))
                 return "Kiralama geçmişi olan araç silinemez; bunun yerine pasifleştirin.";
 
-            AracDeposu.Sil(id);
-            return null;
+            eskiFoto = mevcut.FotografYolu;
+            AracDeposu.Sil(baglanti, islem, id);
+            islem.Commit();
         }
         catch (SqliteException)
         {
             return VeritabaniHata;
+        }
+
+        if (!string.IsNullOrWhiteSpace(eskiFoto))
+            KullanilmayanYuklemeDosyasiniSil(eskiFoto);
+
+        return null;
+    }
+
+    // Yalnızca Assets/Fotograflar altındaki ve başka araçta kullanılmayan yüklenmiş dosyaları siler.
+    public static void KullanilmayanYuklemeDosyasiniSil(string? goreliYol)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(goreliYol)
+                || !Arac.YuklenmisFotografMi(goreliYol))
+                return;
+
+            if (AracDeposu.FotografKullananVarMi(goreliYol))
+                return;
+
+            string tamYol = Path.GetFullPath(Path.Combine(Veritabani.UygulamaKlasoru, goreliYol));
+            if (File.Exists(tamYol))
+                File.Delete(tamYol);
+        }
+        catch (Exception)
+        {
+            // Dosya temizliği başarısız olursa ana işlem etkilenmemeli.
         }
     }
 
@@ -102,8 +205,6 @@ public static class YonetimServisi
     public static string? PersonelEkle(string adSoyad, string eposta,
                                        string telefon, string sifre)
     {
-        if (!Yonetici) return YetkiYok;
-
         string? hata =
             DogrulamaServisi.AdSoyad(adSoyad)
             ?? DogrulamaServisi.Eposta(eposta)
@@ -113,10 +214,17 @@ public static class YonetimServisi
 
         try
         {
-            if (KullaniciDeposu.EpostaVarMi(eposta))
+            using var baglanti = Veritabani.BaglantiAc();
+            using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+
+            if (!Oturum.YetkiliMi(baglanti, islem, Rol.Yonetici))
+                return YetkiYok;
+
+            if (KullaniciDeposu.EpostaVarMi(baglanti, islem, eposta))
                 return "Bu e-posta adresi zaten kayıtlı.";
 
-            KullaniciDeposu.Ekle(adSoyad, eposta, telefon, sifre, Rol.Personel);
+            KullaniciDeposu.Ekle(baglanti, islem, adSoyad, eposta, telefon, sifre, Rol.Personel);
+            islem.Commit();
             return null;
         }
         catch (SqliteException)
@@ -127,16 +235,26 @@ public static class YonetimServisi
 
     public static string? RolAta(int id, Rol rol)
     {
-        if (!Yonetici) return YetkiYok;
-        if (id == Oturum.Aktif!.Id)
-            return "Kendi rolünüzü değiştiremezsiniz.";
-
         try
         {
-            if (KullaniciDeposu.Getir(id) is null)
-                return "Kullanıcı bulunamadı.";
+            using var baglanti = Veritabani.BaglantiAc();
+            using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
 
-            KullaniciDeposu.RolGuncelle(id, rol);
+            if (!Oturum.YetkiliMi(baglanti, islem, Rol.Yonetici))
+                return YetkiYok;
+
+            if (id == Oturum.Aktif!.Id)
+                return "Kendi rolünüzü değiştiremezsiniz.";
+
+            var k = KullaniciDeposu.Getir(baglanti, islem, id);
+            if (k is null) return "Kullanıcı bulunamadı.";
+
+            if (k.Rol == Rol.Yonetici && rol != Rol.Yonetici && k.Aktif
+                && KullaniciDeposu.AktifYoneticiSayisi(baglanti, islem) <= 1)
+                return "Sistemdeki son aktif yöneticinin rolü düşürülemez.";
+
+            KullaniciDeposu.RolGuncelle(baglanti, islem, id, rol);
+            islem.Commit();
             return null;
         }
         catch (SqliteException)
@@ -145,20 +263,30 @@ public static class YonetimServisi
         }
     }
 
-    public static string? PersonelKaldir(int id)
+    public static string? HesapPasiflestir(int id)
     {
-        if (!Yonetici) return YetkiYok;
-
         try
         {
-            var k = KullaniciDeposu.Getir(id);
+            using var baglanti = Veritabani.BaglantiAc();
+            using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+
+            if (!Oturum.YetkiliMi(baglanti, islem, Rol.Yonetici))
+                return YetkiYok;
+
+            if (id == Oturum.Aktif!.Id)
+                return "Kendi hesabınızı pasifleştiremezsiniz.";
+
+            var k = KullaniciDeposu.Getir(baglanti, islem, id);
             if (k is null) return "Kullanıcı bulunamadı.";
-            if (k.Rol != Rol.Personel)
-                return "Yalnızca personel hesapları kaldırılabilir.";
             if (!k.Aktif)
-                return "Bu personel hesabı zaten pasif.";
+                return "Bu hesap zaten pasif.";
 
-            KullaniciDeposu.AktifGuncelle(id, false);
+            if (k.Rol == Rol.Yonetici
+                && KullaniciDeposu.AktifYoneticiSayisi(baglanti, islem) <= 1)
+                return "Sistemdeki son aktif yönetici hesabı pasifleştirilemez.";
+
+            KullaniciDeposu.AktifGuncelle(baglanti, islem, id, false);
+            islem.Commit();
             return null;
         }
         catch (SqliteException)
@@ -167,20 +295,23 @@ public static class YonetimServisi
         }
     }
 
-    public static string? PersonelAktiflestir(int id)
+    public static string? HesapAktiflestir(int id)
     {
-        if (!Yonetici) return YetkiYok;
-
         try
         {
-            var k = KullaniciDeposu.Getir(id);
+            using var baglanti = Veritabani.BaglantiAc();
+            using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+
+            if (!Oturum.YetkiliMi(baglanti, islem, Rol.Yonetici))
+                return YetkiYok;
+
+            var k = KullaniciDeposu.Getir(baglanti, islem, id);
             if (k is null) return "Kullanıcı bulunamadı.";
-            if (k.Rol != Rol.Personel)
-                return "Yalnızca personel hesapları yeniden etkinleştirilebilir.";
             if (k.Aktif)
                 return "Bu hesap zaten aktif.";
 
-            KullaniciDeposu.AktifGuncelle(id, true);
+            KullaniciDeposu.AktifGuncelle(baglanti, islem, id, true);
+            islem.Commit();
             return null;
         }
         catch (SqliteException)

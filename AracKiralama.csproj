@@ -21,7 +21,7 @@
     <Content Include="Assets\Araclar\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Assets\*.sql">
+    <Content Include="Assets\veritabani.sql">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

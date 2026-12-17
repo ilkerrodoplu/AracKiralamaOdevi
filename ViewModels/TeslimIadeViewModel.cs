@@ -1,14 +1,18 @@
+using System;
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
 using AracKiralama.Data;
 using AracKiralama.Models;
 using AracKiralama.Services;
+using AracKiralama.Views;
 
 namespace AracKiralama.ViewModels;
 
-// Personel: onaylanan kiralamaları teslim eder, kiradaki araçları iade alır.
+// Personel: onaylanan kiralamaları teslim eder, kiradaki araçları iade alır,
+// süresi geçmiş veya iptali istenen onaylı kayıtları iptal eder.
 public class TeslimIadeViewModel : ViewModelBase
 {
     public ObservableCollection<Kiralama> Kiralamalar { get; } = new();
@@ -23,6 +27,7 @@ public class TeslimIadeViewModel : ViewModelBase
             {
                 ((RelayCommand)TeslimEtCommand).NotifyCanExecuteChanged();
                 ((RelayCommand)IadeAlCommand).NotifyCanExecuteChanged();
+                _onayIptalEtCommand.NotifyCanExecuteChanged();
 
                 Hasar = "";
                 if (value is null)
@@ -48,7 +53,13 @@ public class TeslimIadeViewModel : ViewModelBase
                         if (value.Gecikmis)
                             TeslimBilgisi +=
                                 $"\n⚠ Planlanan iade: {value.BitisTarihi:dd.MM.yyyy} · " +
-                                $"{value.GecikmeGunu} gün gecikmiş";
+                                $"{value.GecikmeGunu} gün gecikmiş (iade anında gecikme ücreti eklenir)";
+                    }
+                    else if (value.OnaySuresiGecmis)
+                    {
+                        TeslimBilgisi =
+                            $"Aracın kayıtlı kilometresi: {value.AracKilometre:N0} km\n" +
+                            "⚠ Kiralama süresi dolmuş; teslim edilemez, onayı iptal edebilirsiniz.";
                     }
                     else
                     {
@@ -75,14 +86,14 @@ public class TeslimIadeViewModel : ViewModelBase
     public string Kilometre
     {
         get => _kilometre;
-        set => SetProperty(ref _kilometre, value);
+        set => SetProperty(ref _kilometre, value ?? "");
     }
 
     private string _hasar = "";
     public string Hasar
     {
         get => _hasar;
-        set => SetProperty(ref _hasar, value);
+        set => SetProperty(ref _hasar, value ?? "");
     }
 
     private string _hata = "";
@@ -101,15 +112,19 @@ public class TeslimIadeViewModel : ViewModelBase
 
     public bool ListeBosMu => Kiralamalar.Count == 0;
 
+    private readonly AsyncRelayCommand _onayIptalEtCommand;
+
     public ICommand YenileCommand { get; }
     public ICommand TeslimEtCommand { get; }
     public ICommand IadeAlCommand { get; }
+    public ICommand OnayIptalEtCommand => _onayIptalEtCommand;
 
     public TeslimIadeViewModel()
     {
         YenileCommand = new RelayCommand(Yenile);
         TeslimEtCommand = new RelayCommand(TeslimEt, TeslimEdilebilir);
         IadeAlCommand = new RelayCommand(IadeAl, IadeAlinabilir);
+        _onayIptalEtCommand = new AsyncRelayCommand(OnayIptalEtAsync, OnayIptalEdilebilir);
 
         Yenile();
     }
@@ -118,6 +133,7 @@ public class TeslimIadeViewModel : ViewModelBase
     {
         try
         {
+            Hata = "";
             Kiralamalar.Clear();
             var liste = KiralamaDeposu.TeslimIadeListele();
             foreach (var k in liste)
@@ -131,6 +147,10 @@ public class TeslimIadeViewModel : ViewModelBase
     }
 
     private bool TeslimEdilebilir() =>
+        SeciliKiralama?.Durum == KiralamaDurumu.Onaylandi
+        && !SeciliKiralama.OnaySuresiGecmis;
+
+    private bool OnayIptalEdilebilir() =>
         SeciliKiralama?.Durum == KiralamaDurumu.Onaylandi;
 
     private bool IadeAlinabilir() =>
@@ -138,16 +158,41 @@ public class TeslimIadeViewModel : ViewModelBase
 
     private void TeslimEt()
     {
-        if (SeciliKiralama is null) return;
-        Uygula(KiralamaServisi.Teslim(SeciliKiralama.Id, Kilometre, Hasar),
+        var secili = SeciliKiralama;
+        if (secili is null) return;
+        Uygula(KiralamaServisi.Teslim(secili.Id, Kilometre, Hasar),
                "Araç teslim edildi.");
     }
 
     private void IadeAl()
     {
-        if (SeciliKiralama is null) return;
-        Uygula(KiralamaServisi.Iade(SeciliKiralama.Id, Kilometre, Hasar),
-               "Araç iade alındı.");
+        var secili = SeciliKiralama;
+        if (secili is null) return;
+        string mesaj = secili.Gecikmis
+            ? $"Araç iade alındı ({secili.GecikmeGunu} gün gecikme ücreti toplam tutara eklendi)."
+            : "Araç iade alındı.";
+        Uygula(KiralamaServisi.Iade(secili.Id, Kilometre, Hasar), mesaj);
+    }
+
+    private async Task OnayIptalEtAsync()
+    {
+        var secili = SeciliKiralama;
+        if (secili is null) return;
+
+        try
+        {
+            bool onay = await OnayPenceresi.SorAsync(
+                "Onaylı Kiralamayı İptal Et",
+                $"{secili.MusteriAdSoyad} müşterisinin {secili.AracAdi} ({secili.TarihAraligi}) onaylı kaydını iptal etmek istiyor musunuz?");
+            if (!onay) return;
+
+            Uygula(KiralamaServisi.OnayIptalEt(secili.Id),
+                   "Onaylı kiralama iptal edildi.");
+        }
+        catch (Exception)
+        {
+            Hata = "İptal işlemi sırasında beklenmedik bir hata oluştu.";
+        }
     }
 
     private void Uygula(string? hata, string basariMesaji)

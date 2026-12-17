@@ -23,6 +23,13 @@ public partial class MainWindow : Window
         TemaMetniGuncelle();
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        if (DataContext is IDisposable temizlenebilir)
+            temizlenebilir.Dispose();
+        base.OnClosed(e);
+    }
+
     // Kayıtlı tercih yoksa sistem teması kullanılır; düğme diğerine geçirir.
     private void BtnTema_Click(object? sender, RoutedEventArgs e)
     {

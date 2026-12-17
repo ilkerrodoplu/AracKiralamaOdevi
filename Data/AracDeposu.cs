@@ -23,7 +23,15 @@ public static class AracDeposu
     public static void Ekle(Arac arac)
     {
         using var baglanti = Veritabani.BaglantiAc();
+        using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+        Ekle(baglanti, islem, arac);
+        islem.Commit();
+    }
+
+    public static void Ekle(SqliteConnection baglanti, SqliteTransaction islem, Arac arac)
+    {
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = @"
             INSERT INTO Araclar
                 (Plaka, Marka, Model, ModelYili, Kategori, Yakit, Vites,
@@ -39,7 +47,7 @@ public static class AracDeposu
         komut.Parameters.AddWithValue("$vit", arac.Vites);
         komut.Parameters.AddWithValue("$km", arac.Kilometre);
         komut.Parameters.AddWithValue("$foto", arac.FotografYolu);
-        komut.Parameters.AddWithValue("$ucret", (double)arac.GunlukUcret);
+        komut.Parameters.AddWithValue("$ucret", (double)Math.Round(arac.GunlukUcret, 2));
         komut.Parameters.AddWithValue("$durum", arac.Durum.ToString());
         komut.ExecuteNonQuery();
     }
@@ -47,7 +55,13 @@ public static class AracDeposu
     public static Arac? Getir(int id)
     {
         using var baglanti = Veritabani.BaglantiAc();
+        return Getir(baglanti, null, id);
+    }
+
+    public static Arac? Getir(SqliteConnection baglanti, SqliteTransaction? islem, int id)
+    {
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = Secim + "WHERE Id = $id;";
         komut.Parameters.AddWithValue("$id", id);
         using var okuyucu = komut.ExecuteReader();
@@ -83,7 +97,14 @@ public static class AracDeposu
     public static bool PlakaVarMi(string plaka, int haricId)
     {
         using var baglanti = Veritabani.BaglantiAc();
+        return PlakaVarMi(baglanti, null, plaka, haricId);
+    }
+
+    public static bool PlakaVarMi(SqliteConnection baglanti, SqliteTransaction? islem,
+                                  string plaka, int haricId)
+    {
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText =
             "SELECT COUNT(*) FROM Araclar WHERE Plaka = $p AND Id <> $h;";
         komut.Parameters.AddWithValue("$p", plaka);
@@ -91,10 +112,28 @@ public static class AracDeposu
         return Convert.ToInt32(komut.ExecuteScalar()) > 0;
     }
 
-    public static void Guncelle(Arac arac)
+    public static bool FotografKullananVarMi(string goreliYol)
     {
         using var baglanti = Veritabani.BaglantiAc();
         using var komut = baglanti.CreateCommand();
+        komut.CommandText =
+            "SELECT COUNT(*) FROM Araclar WHERE LOWER(FotografYolu) = LOWER($y);";
+        komut.Parameters.AddWithValue("$y", goreliYol);
+        return Convert.ToInt32(komut.ExecuteScalar()) > 0;
+    }
+
+    public static void Guncelle(Arac arac)
+    {
+        using var baglanti = Veritabani.BaglantiAc();
+        using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+        Guncelle(baglanti, islem, arac);
+        islem.Commit();
+    }
+
+    public static void Guncelle(SqliteConnection baglanti, SqliteTransaction islem, Arac arac)
+    {
+        using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = @"
             UPDATE Araclar SET
                 Plaka = $pl, Marka = $ma, Model = $mo, ModelYili = $yil,
@@ -112,7 +151,7 @@ public static class AracDeposu
         komut.Parameters.AddWithValue("$vit", arac.Vites);
         komut.Parameters.AddWithValue("$km", arac.Kilometre);
         komut.Parameters.AddWithValue("$foto", arac.FotografYolu);
-        komut.Parameters.AddWithValue("$ucret", (double)arac.GunlukUcret);
+        komut.Parameters.AddWithValue("$ucret", (double)Math.Round(arac.GunlukUcret, 2));
         komut.Parameters.AddWithValue("$durum", arac.Durum.ToString());
         komut.ExecuteNonQuery();
     }
@@ -120,7 +159,13 @@ public static class AracDeposu
     public static bool KiralamaVarMi(int aracId)
     {
         using var baglanti = Veritabani.BaglantiAc();
+        return KiralamaVarMi(baglanti, null, aracId);
+    }
+
+    public static bool KiralamaVarMi(SqliteConnection baglanti, SqliteTransaction? islem, int aracId)
+    {
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = "SELECT COUNT(*) FROM Kiralamalar WHERE AracId = $a;";
         komut.Parameters.AddWithValue("$a", aracId);
         return Convert.ToInt32(komut.ExecuteScalar()) > 0;
@@ -129,14 +174,35 @@ public static class AracDeposu
     public static void Sil(int id)
     {
         using var baglanti = Veritabani.BaglantiAc();
+        using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+        Sil(baglanti, islem, id);
+        islem.Commit();
+    }
+
+    public static void Sil(SqliteConnection baglanti, SqliteTransaction islem, int id)
+    {
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = "DELETE FROM Araclar WHERE Id = $id;";
         komut.Parameters.AddWithValue("$id", id);
         komut.ExecuteNonQuery();
     }
 
+    internal static decimal ParaOku(SqliteDataReader okuyucu, int sutun)
+    {
+        double deger = okuyucu.GetDouble(sutun);
+        if (!double.IsFinite(deger) || deger < 0 || deger > 999_999_999_999d)
+            return 0m;
+        return Math.Round((decimal)deger, 2);
+    }
+
     private static Arac Oku(SqliteDataReader okuyucu)
     {
+        string durumMetin = okuyucu.GetString(11);
+        AracDurumu durum = Enum.TryParse<AracDurumu>(durumMetin, out var cozulmus)
+            ? cozulmus
+            : AracDurumu.Pasif;
+
         return new Arac
         {
             Id = okuyucu.GetInt32(0),
@@ -149,8 +215,8 @@ public static class AracDeposu
             Vites = okuyucu.GetString(7),
             Kilometre = okuyucu.GetInt32(8),
             FotografYolu = okuyucu.GetString(9),
-            GunlukUcret = (decimal)okuyucu.GetDouble(10),
-            Durum = Enum.Parse<AracDurumu>(okuyucu.GetString(11))
+            GunlukUcret = ParaOku(okuyucu, 10),
+            Durum = durum
         };
     }
 }

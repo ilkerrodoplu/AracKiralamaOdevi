@@ -35,7 +35,7 @@
                 </TableView>
                 <TextBlock Text="Bekleyen talep bulunmamaktadır."
                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Opacity="0.6" IsVisible="{Binding !Bekleyenler.Count}" />
+                           Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Bekleyenler.Count}" />
             </Grid>
 
             <TextBlock Grid.Row="3" FontWeight="Bold" Margin="0,6,0,0"
@@ -54,7 +54,7 @@
                 </TableView>
                 <TextBlock Text="Onaylanmış veya kirada kiralama bulunmamaktadır."
                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Opacity="0.6" IsVisible="{Binding !Aktifler.Count}" />
+                           Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Aktifler.Count}" />
             </Grid>
 
             <TextBlock Grid.Row="5" FontWeight="Bold" Margin="0,6,0,0"
@@ -73,7 +73,7 @@
                 </TableView>
                 <TextBlock Text="Geçmiş kayıt bulunmamaktadır."
                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Opacity="0.6" IsVisible="{Binding !Gecmis.Count}" />
+                           Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Gecmis.Count}" />
             </Grid>
         </Grid>
 
@@ -132,8 +132,10 @@
                             Command="{Binding OnaylaCommand}" />
                     <Button Classes="tehlike" Content="Reddet"
                             Command="{Binding ReddetCommand}" />
+                    <Button Classes="tehlike" Content="Onayı İptal Et"
+                            Command="{Binding OnayIptalEtCommand}" />
                 </StackPanel>
-                <TextBlock Text="Yalnızca &quot;Beklemede&quot; durumundaki talepler onaylanabilir veya reddedilebilir."
+                <TextBlock Text="Bekleyen talepler onaylanabilir veya reddedilebilir; onaylı kiralamalar teslim alınmadan önce iptal edilebilir."
                            Opacity="0.7" TextWrapping="Wrap" />
             </StackPanel>
         </ScrollViewer>

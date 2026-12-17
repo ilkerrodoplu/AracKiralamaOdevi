@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -12,15 +13,13 @@ using AracKiralama.Views;
 namespace AracKiralama.ViewModels;
 
 // Personel: talepleri durumlarına göre üç tabloda listeler; tıklanan talep
-// ayrı bir detay sayfasında açılır ve orada onaylanır veya reddedilir.
+// ayrı bir detay sayfasında açılır ve orada onaylanır, reddedilir veya onayı iptal edilir.
 public class TaleplerViewModel : ViewModelBase
 {
     public ObservableCollection<Kiralama> Bekleyenler { get; } = new();
     public ObservableCollection<Kiralama> Aktifler { get; } = new();
     public ObservableCollection<Kiralama> Gecmis { get; } = new();
 
-    // Üç tablo da buraya bağlanır: satıra tıklamak detay sayfasını açar.
-    // Liste yenilenirken tabloların gönderdiği null yok sayılır.
     public Kiralama? TiklananKiralama
     {
         get => null;
@@ -31,7 +30,6 @@ public class TaleplerViewModel : ViewModelBase
         }
     }
 
-    // Seçili talep varsa detay sayfası görünür, yoksa tablolar.
     private Kiralama? _seciliKiralama;
     public Kiralama? SeciliKiralama
     {
@@ -43,7 +41,8 @@ public class TaleplerViewModel : ViewModelBase
                 OnPropertyChanged(nameof(DetayAcik));
                 OnPropertyChanged(nameof(ListeAcik));
                 ((RelayCommand)OnaylaCommand).NotifyCanExecuteChanged();
-                ((RelayCommand)ReddetCommand).NotifyCanExecuteChanged();
+                _reddetCommand.NotifyCanExecuteChanged();
+                _onayIptalEtCommand.NotifyCanExecuteChanged();
                 if (value is not null)
                 {
                     Hata = "";
@@ -61,29 +60,63 @@ public class TaleplerViewModel : ViewModelBase
         set => SetProperty(ref _cakismaUyarisi, value);
     }
 
-    private bool _onayliylaCakisiyor;
+    private bool _onayEngelli;
 
-    // Detay açılınca: onaylı/kiradaki bir kayıtla çakışıyorsa onay kapatılır;
-    // aynı araç için çakışan başka bekleyen talepler varsa personel uyarılır.
     private void CakismaKontrolEt()
     {
         var k = SeciliKiralama;
-        _onayliylaCakisiyor = false;
+        _onayEngelli = false;
         CakismaUyarisi = "";
-        if (k is null || k.Durum != KiralamaDurumu.Beklemede) return;
 
+        if (k is null) return;
+
+        if (k.OnaySuresiGecmis)
+        {
+            CakismaUyarisi = "⚠ Bu onaylı kiralamanın süresi dolmuş ve araç teslim alınmamış; onayı iptal edebilirsiniz.";
+            return;
+        }
+
+        if (k.Durum != KiralamaDurumu.Beklemede) return;
+
+        if (k.MusteriId == Oturum.Aktif?.Id)
+        {
+            _onayEngelli = true;
+            CakismaUyarisi = "⚠ Kendi kiralama talebinizi onaylayamaz veya reddedemezsiniz.";
+            ((RelayCommand)OnaylaCommand).NotifyCanExecuteChanged();
+            _reddetCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
+        if (k.BaslangicTarihi.Date < DateTime.Today)
+        {
+            _onayEngelli = true;
+            CakismaUyarisi = "⚠ Bu talebin başlangıç tarihi geçmiş; onaylanamaz, reddedilebilir.";
+            ((RelayCommand)OnaylaCommand).NotifyCanExecuteChanged();
+            return;
+        }
+
+        bool gecikmis = false;
+        bool cakisiyor = false;
         try
         {
-            _onayliylaCakisiyor = KiralamaDeposu.Cakisiyor(
-                k.AracId, k.BaslangicTarihi, k.BitisTarihi, k.Id);
+            gecikmis = KiralamaDeposu.AracGecikmisMi(k.AracId);
+            if (!gecikmis)
+                cakisiyor = KiralamaDeposu.Cakisiyor(
+                    k.AracId, k.BaslangicTarihi, k.BitisTarihi, k.Id);
         }
         catch (SqliteException)
         {
             // Onay sırasında servis yeniden kontrol eder.
         }
 
-        if (_onayliylaCakisiyor)
+        if (gecikmis)
         {
+            _onayEngelli = true;
+            CakismaUyarisi = "⚠ Bu araç şu an gecikmiş ve iade edilmedi; iade edilene kadar onaylanamaz.";
+        }
+        else if (cakisiyor)
+        {
+            _onayEngelli = true;
             CakismaUyarisi = "⚠ Bu talep, aynı araç için onaylanmış veya kirada olan bir " +
                              "kiralamayla çakışıyor; onaylanamaz, reddedilebilir.";
         }
@@ -117,12 +150,15 @@ public class TaleplerViewModel : ViewModelBase
         set => SetProperty(ref _bilgi, value);
     }
 
+    private readonly AsyncRelayCommand _reddetCommand;
+    private readonly AsyncRelayCommand _onayIptalEtCommand;
+
     public ICommand YenileCommand { get; }
     public ICommand OnaylaCommand { get; }
-    public ICommand ReddetCommand { get; }
+    public ICommand ReddetCommand => _reddetCommand;
+    public ICommand OnayIptalEtCommand => _onayIptalEtCommand;
     public ICommand GeriCommand { get; }
 
-    // Liste her yenilendiğinde menüdeki bekleyen sayısını tazelemek için.
     private readonly Action? _yenilendi;
 
     public TaleplerViewModel(Action? yenilendi = null)
@@ -130,7 +166,8 @@ public class TaleplerViewModel : ViewModelBase
         _yenilendi = yenilendi;
         YenileCommand = new RelayCommand(Yenile);
         OnaylaCommand = new RelayCommand(Onayla, Onaylanabilir);
-        ReddetCommand = new RelayCommand(Reddet, Bekliyor);
+        _reddetCommand = new AsyncRelayCommand(ReddetAsync, Reddedilebilir);
+        _onayIptalEtCommand = new AsyncRelayCommand(OnayIptalEtAsync, OnayIptalEdilebilir);
         GeriCommand = new RelayCommand(Geri);
 
         Yenile();
@@ -140,6 +177,7 @@ public class TaleplerViewModel : ViewModelBase
     {
         try
         {
+            Hata = "";
             Bekleyenler.Clear();
             Aktifler.Clear();
             Gecmis.Clear();
@@ -162,43 +200,79 @@ public class TaleplerViewModel : ViewModelBase
     }
 
     private bool Bekliyor() =>
-        SeciliKiralama?.Durum == KiralamaDurumu.Beklemede;
+        SeciliKiralama?.Durum == KiralamaDurumu.Beklemede
+        && SeciliKiralama.MusteriId != Oturum.Aktif?.Id;
 
-    private bool Onaylanabilir() => Bekliyor() && !_onayliylaCakisiyor;
+    private bool Onaylanabilir() => Bekliyor() && !_onayEngelli;
+
+    private bool Reddedilebilir() => Bekliyor();
+
+    private bool OnayIptalEdilebilir() =>
+        SeciliKiralama?.Durum == KiralamaDurumu.Onaylandi
+        && SeciliKiralama.MusteriId != Oturum.Aktif?.Id;
 
     private void Onayla()
     {
-        if (SeciliKiralama is null) return;
-        Uygula(KiralamaServisi.Onayla(SeciliKiralama.Id), "Talep onaylandı.");
+        var secili = SeciliKiralama;
+        if (secili is null) return;
+        Uygula(KiralamaServisi.Onayla(secili.Id), "Talep onaylandı.");
     }
 
-    private async void Reddet()
+    private async Task ReddetAsync()
     {
-        if (SeciliKiralama is null) return;
+        var secili = SeciliKiralama;
+        if (secili is null) return;
 
-        bool onay = await OnayPenceresi.SorAsync(
-            "Talebi Reddet",
-            $"{SeciliKiralama.MusteriAdSoyad} müşterisinin {SeciliKiralama.AracAdi} talebini reddetmek istiyor musunuz?");
-        if (!onay) return;
+        try
+        {
+            bool onay = await OnayPenceresi.SorAsync(
+                "Talebi Reddet",
+                $"{secili.MusteriAdSoyad} müşterisinin {secili.AracAdi} talebini reddetmek istiyor musunuz?");
+            if (!onay) return;
 
-        Uygula(KiralamaServisi.Reddet(SeciliKiralama.Id), "Talep reddedildi.");
+            Uygula(KiralamaServisi.Reddet(secili.Id), "Talep reddedildi.");
+        }
+        catch (Exception)
+        {
+            Hata = "Reddetme işlemi sırasında beklenmedik bir hata oluştu.";
+        }
+    }
+
+    private async Task OnayIptalEtAsync()
+    {
+        var secili = SeciliKiralama;
+        if (secili is null) return;
+
+        try
+        {
+            bool onay = await OnayPenceresi.SorAsync(
+                "Onaylı Kiralamayı İptal Et",
+                $"{secili.MusteriAdSoyad} müşterisinin {secili.AracAdi} ({secili.TarihAraligi}) onaylı kaydını iptal etmek istiyor musunuz?");
+            if (!onay) return;
+
+            Uygula(KiralamaServisi.OnayIptalEt(secili.Id), "Onaylı kiralama iptal edildi.");
+        }
+        catch (Exception)
+        {
+            Hata = "İptal işlemi sırasında beklenmedik bir hata oluştu.";
+        }
     }
 
     private void Geri()
     {
-        if (SeciliKiralama is null) return;   // liste sayfasında Esc: mesajlar silinmesin
+        if (SeciliKiralama is null) return;
         SeciliKiralama = null;
         Hata = "";
         Bilgi = "";
         Yenile();
     }
 
-    // Başarılıysa listeye dönülür; hata varsa detay sayfasında gösterilir.
     private void Uygula(string? hata, string basariMesaji)
     {
         if (hata is not null)
         {
             Hata = hata;
+            CakismaKontrolEt();
             return;
         }
 

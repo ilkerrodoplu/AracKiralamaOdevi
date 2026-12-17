@@ -15,10 +15,12 @@ VALUES
     ('39 ABC 104', 'Volkswagen', 'Passat', 2023, 'Konfor', 'Dizel', 'Otomatik', 27000, 'Assets/Araclar/passat.jpg', 2300, 'Aktif'),
     ('39 ABC 105', 'Dacia', 'Duster', 2023, 'SUV', 'Dizel', 'Manuel', 31000, 'Assets/Araclar/duster.jpg', 2000, 'Aktif'),
     ('39 ABC 106', 'Tesla', 'Model Y', 2024, 'Elektrikli', 'Elektrik', 'Otomatik', 5000, 'Assets/Araclar/modely.jpg', 3500, 'Aktif'),
-    ('39 ABC 107', 'Hyundai', 'i20', 2023, 'Ekonomik', 'Benzin', 'Manuel', 22000, '', 1250, 'Aktif'),
-    ('39 ABC 108', 'Peugeot', '3008', 2022, 'SUV', 'Dizel', 'Otomatik', 38000, '', 2400, 'Aktif'),
-    ('39 ABC 109', 'Honda', 'Civic', 2023, 'Konfor', 'Benzin', 'Otomatik', 15000, '', 2100, 'Aktif'),
-    ('39 ABC 110', 'Renault', 'Megane', 2021, 'Konfor', 'Dizel', 'Manuel', 61000, '', 1600, 'Bakimda');
+    ('39 ABC 107', 'Hyundai', 'i20', 2023, 'Ekonomik', 'Benzin', 'Manuel', 22000, 'Assets/Araclar/i20.jpg', 1250, 'Aktif'),
+    ('39 ABC 108', 'Peugeot', '3008', 2022, 'SUV', 'Dizel', 'Otomatik', 38000, 'Assets/Araclar/3008.jpg', 2400, 'Aktif'),
+    ('39 ABC 109', 'Honda', 'Civic', 2023, 'Konfor', 'Benzin', 'Otomatik', 15000, 'Assets/Araclar/civic.jpg', 2100, 'Aktif'),
+    ('39 ABC 110', 'Renault', 'Megane', 2021, 'Konfor', 'Dizel', 'Manuel', 61000, 'Assets/Araclar/megane.jpg', 1600, 'Bakimda'),
+    ('39 ABC 111', 'BMW', '320i', 2024, 'Lüks', 'Benzin', 'Otomatik', 8500, 'Assets/Araclar/bmw320i.jpg', 4200, 'Aktif'),
+    ('39 ABC 112', 'Mercedes-Benz', 'C 200', 2024, 'Lüks', 'Hibrit', 'Otomatik', 4200, 'Assets/Araclar/c200.jpg', 4800, 'Aktif');
 
 -- Sahte kullanıcılar (1 personel, 6 müşteri). Parola: Ornek123
 INSERT OR IGNORE INTO Kullanicilar
@@ -32,16 +34,19 @@ VALUES
     ('Elif Arslan', 'elif.arslan@ornek.com', 'm8rDAy817BpAYZpKtsZ2OrQ/0UGaO5+b1PXzUG54NBI=', '9HnVlXp5rsHKZCFxe5nVGw==', '0537 666 77 88', 'Musteri', 1),
     ('Burak Şahin', 'burak.sahin@ornek.com', 'xYcaD+4qLHhk25pwx3d8CV4IjEbuqW5GXTMosT24icc=', 'v6efsHSOGIfLiZoWTTEoHA==', '0538 777 88 99', 'Musteri', 1);
 
--- Sahte kiralamalar: tüm durumlardan örnek (tek komut, yinelenmez)
+-- Sahte kiralamalar: tüm durumlardan tutarlı örnekler (çakışmasız, tek komut, yinelenmez)
 WITH v(eposta, plaka, bas, bit, gunluk, toplam, durum, talep) AS (VALUES
     ('ayse.demir@ornek.com',   '39 ABC 101', -20, -15, 1200, 6000,  'IadeEdildi',  -22),
     ('mehmet.kaya@ornek.com',  '39 ABC 102', -12,  -9, 1300, 3900,  'IadeEdildi',  -14),
     ('zeynep.celik@ornek.com', '39 ABC 105', -30, -27, 2000, 6000,  'IadeEdildi',  -33),
+    ('burak.sahin@ornek.com',  '39 ABC 111',  -5,  -1, 4200, 16800, 'IadeEdildi',   -7),
     ('zeynep.celik@ornek.com', '39 ABC 103',  -3,   2, 1900, 9500,  'Kiralandi',    -6),
     ('can.ozturk@ornek.com',   '39 ABC 104',  -6,  -2, 2300, 9200,  'Kiralandi',    -9),
+    ('mehmet.kaya@ornek.com',  '39 ABC 107',   0,   3, 1250, 3750,  'Onaylandi',    -2),
     ('elif.arslan@ornek.com',  '39 ABC 105',   3,   7, 2000, 8000,  'Onaylandi',    -1),
     ('burak.sahin@ornek.com',  '39 ABC 106',   5,   8, 3500, 10500, 'Beklemede',     0),
     ('ayse.demir@ornek.com',   '39 ABC 102',   2,   4, 1300, 2600,  'Beklemede',     0),
+    ('can.ozturk@ornek.com',   '39 ABC 109',   4,   7, 2100, 6300,  'Beklemede',     0),
     ('mehmet.kaya@ornek.com',  '39 ABC 101',   1,   3, 1200, 2400,  'Reddedildi',   -2),
     ('elif.arslan@ornek.com',  '39 ABC 104',  10,  14, 2300, 9200,  'IptalEdildi',  -1))
 INSERT INTO Kiralamalar
@@ -56,9 +61,11 @@ WHERE NOT EXISTS (
     SELECT 1 FROM Kiralamalar k JOIN Kullanicilar m ON m.Id = k.MusteriId
     WHERE m.Eposta LIKE '%@ornek.com');
 
--- Teslim edilmiş ve iade edilmiş kiralamalar için teslim/iade kayıtları
+-- Teslim edilmiş ve iade edilmiş kiralamalar için kilometre-tutarlı teslim/iade kayıtları
 INSERT OR IGNORE INTO TeslimIade (KiralamaId, Tur, Tarih, Kilometre, HasarNotu, PersonelId)
-SELECT k.Id, 'Teslim', k.BaslangicTarihi, a.Kilometre - 800, '',
+SELECT k.Id, 'Teslim', k.BaslangicTarihi,
+       CASE WHEN k.Durum = 'IadeEdildi' THEN a.Kilometre - 600 ELSE a.Kilometre END,
+       '',
        (SELECT Id FROM Kullanicilar WHERE Eposta = 'ahmet.yilmaz@ornek.com')
 FROM Kiralamalar k
 JOIN Araclar a ON a.Id = k.AracId
@@ -77,4 +84,4 @@ WHERE m.Eposta LIKE '%@ornek.com' AND k.Durum = 'IadeEdildi';
 -- DELETE FROM TeslimIade WHERE KiralamaId IN (SELECT k.Id FROM Kiralamalar k JOIN Kullanicilar u ON u.Id = k.MusteriId WHERE u.Eposta LIKE '%@ornek.com');
 -- DELETE FROM Kiralamalar WHERE MusteriId IN (SELECT Id FROM Kullanicilar WHERE Eposta LIKE '%@ornek.com');
 -- DELETE FROM Kullanicilar WHERE Eposta LIKE '%@ornek.com';
--- DELETE FROM Araclar WHERE Plaka BETWEEN '39 ABC 101' AND '39 ABC 110' AND Id NOT IN (SELECT AracId FROM Kiralamalar);
+-- DELETE FROM Araclar WHERE Plaka BETWEEN '39 ABC 101' AND '39 ABC 112' AND Id NOT IN (SELECT AracId FROM Kiralamalar);

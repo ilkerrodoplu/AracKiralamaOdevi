@@ -124,7 +124,7 @@
                         <TextBlock Text="Bitiş tarihi" FontSize="12" Opacity="0.7" />
                         <CalendarDatePicker Name="dpBitis" CalendarOpened="Takvim_Acildi"
                                             SelectedDate="{Binding Bitis, Mode=TwoWay}"
-                                            DisplayDateStart="{Binding Bugun}"
+                                            DisplayDateStart="{Binding Yarin}"
                                             HorizontalAlignment="Stretch" />
 
                         <TextBlock Text="{Binding HesapMetni}" FontWeight="Bold"

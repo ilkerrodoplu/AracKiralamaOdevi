@@ -1,3 +1,5 @@
+using AracKiralama.Services;
+
 namespace AracKiralama.Models;
 
 public class DonemSatiri
@@ -7,7 +9,7 @@ public class DonemSatiri
     public int Tamamlanan { get; set; }
     public decimal Gelir { get; set; }
 
-    public string GelirMetni => $"{Gelir:N0} ₺";
+    public string GelirMetni => DogrulamaServisi.ParaMetni(Gelir);
 }
 
 public class RaporSatiri

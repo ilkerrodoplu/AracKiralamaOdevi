@@ -14,7 +14,7 @@ using AracKiralama.Services;
 namespace AracKiralama.ViewModels;
 
 // Müşteri ekranı: araç arama, filtreleme, detay, müsaitlik ve kiralama talebi.
-public class AracListeViewModel : ViewModelBase
+public class AracListeViewModel : ViewModelBase, IDisposable
 {
     private const string Tumu = "Tümü";
 
@@ -28,6 +28,7 @@ public class AracListeViewModel : ViewModelBase
     public ObservableCollection<string> Vitesler { get; } = new();
 
     public DateTime Bugun => DateTime.Today;
+    public DateTime Yarin => DateTime.Today.AddDays(1);
 
     private string _arama = "";
     public string Arama
@@ -35,7 +36,7 @@ public class AracListeViewModel : ViewModelBase
         get => _arama;
         set
         {
-            if (SetProperty(ref _arama, value))
+            if (SetProperty(ref _arama, value ?? ""))
                 Filtrele();
         }
     }
@@ -104,7 +105,7 @@ public class AracListeViewModel : ViewModelBase
         get => _maksUcret;
         set
         {
-            if (SetProperty(ref _maksUcret, value))
+            if (SetProperty(ref _maksUcret, value ?? ""))
                 Filtrele();
         }
     }
@@ -226,12 +227,19 @@ public class AracListeViewModel : ViewModelBase
     {
         try
         {
-            int? oncekiId = SeciliArac?.Id;
+            OnPropertyChanged(nameof(Bugun));
+            OnPropertyChanged(nameof(Yarin));
 
-            _tumu = AracDeposu.KiralanabilirleriListele();
+            int? oncekiId = SeciliArac?.Id;
+            var yeniListe = AracDeposu.KiralanabilirleriListele();
             var kiradakiler = KiralamaDeposu.KiradaOlanAracIdleri();
-            foreach (var arac in _tumu)
+            foreach (var arac in yeniListe)
                 arac.KiradaMi = kiradakiler.Contains(arac.Id);
+
+            SeciliArac = null;
+            Araclar.Clear();
+            EskiAraclariTemizle();
+            _tumu = yeniListe;
 
             Doldur(Markalar, _tumu.Select(a => a.Marka));
             Doldur(Kategoriler, _tumu.Select(a => a.Kategori));
@@ -251,6 +259,13 @@ public class AracListeViewModel : ViewModelBase
         }
     }
 
+    private void EskiAraclariTemizle()
+    {
+        foreach (var arac in _tumu)
+            arac.Dispose();
+        _tumu.Clear();
+    }
+
     private void ModelleriGuncelle()
     {
         var kaynak = SecilenMarka == Tumu
@@ -263,8 +278,6 @@ public class AracListeViewModel : ViewModelBase
             SecilenModel = Tumu;
     }
 
-    // Clear() yerine yerinde güncellenir: Clear() ComboBox seçimini null'a çekip
-    // kutuyu boş bırakıyordu. Seçili değer listede kaldıkça seçim korunur.
     private static void Doldur(ObservableCollection<string> hedef,
                                IEnumerable<string> degerler)
     {
@@ -275,14 +288,11 @@ public class AracListeViewModel : ViewModelBase
             if (!yeni.Contains(hedef[i]))
                 hedef.RemoveAt(i);
 
-        // Kalanlar yeni listenin sıralı alt kümesi; eksikleri yerlerine ekle.
         for (int i = 0; i < yeni.Count; i++)
             if (i >= hedef.Count || hedef[i] != yeni[i])
                 hedef.Insert(i, yeni[i]);
     }
 
-    // Seçili öğe listeden çıkınca ComboBox null gönderir; "Tümü" sayılır ve
-    // değer değişmese de görünümün boş kalmaması için yeniden bildirilir.
     private bool Sec(ref string alan, string? deger,
                      [CallerMemberName] string? ad = null)
     {
@@ -294,7 +304,6 @@ public class AracListeViewModel : ViewModelBase
 
     private void Filtrele()
     {
-        // Her kelime marka, model veya plakada geçmeli ("Renault Clio", "clio 39").
         string[] kelimeler = DogrulamaServisi.AramaMetni(Arama)
             .Split(' ', StringSplitOptions.RemoveEmptyEntries);
         bool ucretFiltresiVar = false;
@@ -370,7 +379,7 @@ public class AracListeViewModel : ViewModelBase
 
     private void Hesapla()
     {
-        TalepHata = "";   // tarih/araç değişti: önceki gönderim hatası artık geçersiz
+        TalepHata = "";
         if (SeciliArac is null || Baslangic is null || Bitis is null)
         {
             HesapMetni = "";
@@ -385,43 +394,71 @@ public class AracListeViewModel : ViewModelBase
             return;
         }
 
-        if (Baslangic.Value.Date < DateTime.Today)
+        DateTime bugun = DateTime.Today;
+        DateTime bas = Baslangic.Value.Date;
+        DateTime bit = Bitis.Value.Date;
+
+        if (bas < bugun)
         {
             HesapMetni = "";
             HesapUyari = "Başlangıç tarihi geçmişte olamaz.";
             return;
         }
 
-        if (Bitis.Value.Date <= Baslangic.Value.Date)
+        if (bas > bugun.AddDays(KiralamaServisi.MaxIleriGun))
+        {
+            HesapMetni = "";
+            HesapUyari = $"En fazla {KiralamaServisi.MaxIleriGun} gün sonrası için talep oluşturulabilir.";
+            return;
+        }
+
+        if (bit <= bas)
         {
             HesapMetni = "";
             HesapUyari = "Bitiş tarihi başlangıç tarihinden sonra olmalıdır.";
             return;
         }
 
+        int gun = KiralamaServisi.GunSayisiHesapla(bas, bit);
+        if (gun > KiralamaServisi.MaxKiralamaGunu)
+        {
+            HesapMetni = "";
+            HesapUyari = $"Tek seferde en fazla {KiralamaServisi.MaxKiralamaGunu} günlük kiralama talebi oluşturulabilir.";
+            return;
+        }
+
         try
         {
-            if (KiralamaDeposu.Cakisiyor(SeciliArac.Id, Baslangic.Value,
-                                         Bitis.Value, 0))
+            if (KiralamaDeposu.AracGecikmisMi(SeciliArac.Id))
+            {
+                HesapMetni = "";
+                HesapUyari = KiralamaServisi.GecikmisAracUyari;
+                return;
+            }
+
+            if (KiralamaDeposu.Cakisiyor(SeciliArac.Id, bas, bit, 0))
             {
                 HesapMetni = "";
                 HesapUyari = KiralamaServisi.MusaitDegil;
                 return;
             }
+
+            decimal toplam = KiralamaServisi.ToplamUcretHesapla(
+                bas, bit, SeciliArac.GunlukUcret);
+
+            HesapUyari = "";
+            HesapMetni = $"Süre: {gun} gün · Toplam: {DogrulamaServisi.ParaMetni(toplam)}";
+        }
+        catch (OverflowException)
+        {
+            HesapMetni = "";
+            HesapUyari = "Toplam ücret hesaplanamadı. Tarih aralığını kontrol edin.";
         }
         catch (SqliteException)
         {
             HesapMetni = "";
             HesapUyari = "Müsaitlik kontrolü yapılamadı.";
-            return;
         }
-
-        int gun = KiralamaServisi.GunSayisiHesapla(Baslangic.Value, Bitis.Value);
-        decimal toplam = KiralamaServisi.ToplamUcretHesapla(
-            Baslangic.Value, Bitis.Value, SeciliArac.GunlukUcret);
-
-        HesapUyari = "";
-        HesapMetni = $"Süre: {gun} gün · Toplam: {toplam:N0} ₺";
     }
 
     private void FiltreleriTemizle()
@@ -448,7 +485,6 @@ public class AracListeViewModel : ViewModelBase
         string? hata = KiralamaServisi.TalepOlustur(SeciliArac, Baslangic, Bitis);
         if (hata is not null)
         {
-            // Aynı uyarı zaten HesapUyari'da görünüyorsa ikinci kez yazma.
             TalepHata = hata == HesapUyari ? "" : hata;
             return;
         }
@@ -459,5 +495,12 @@ public class AracListeViewModel : ViewModelBase
         Baslangic = null;
         Bitis = null;
         DoluTarihleriGuncelle();
+    }
+
+    public void Dispose()
+    {
+        SeciliArac = null;
+        Araclar.Clear();
+        EskiAraclariTemizle();
     }
 }

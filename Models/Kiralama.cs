@@ -1,4 +1,5 @@
 using System;
+using AracKiralama.Services;
 
 namespace AracKiralama.Models;
 
@@ -51,16 +52,27 @@ public class Kiralama
     public bool Gecikmis =>
         Durum == KiralamaDurumu.Kiralandi && BitisTarihi.Date < DateTime.Today;
 
+    // Onaylanmış ancak süresi dolduğu için artık teslim edilemeyecek kayıt
+    public bool OnaySuresiGecmis =>
+        Durum == KiralamaDurumu.Onaylandi && BitisTarihi.Date <= DateTime.Today;
+
     public int GecikmeGunu =>
         Gecikmis ? (DateTime.Today - BitisTarihi.Date).Days : 0;
 
-    public string DurumMetni =>
-        Gecikmis ? $"Kiralandı ({GecikmeGunu} gün gecikmiş)" : DurumAdi(Durum);
+    public string DurumMetni
+    {
+        get
+        {
+            if (Gecikmis) return $"Kiralandı ({GecikmeGunu} gün gecikmiş)";
+            if (OnaySuresiGecmis) return "Onaylandı (süresi geçmiş)";
+            return DurumAdi(Durum);
+        }
+    }
 
     public string TarihAraligi =>
         $"{BaslangicTarihi:dd.MM.yyyy} - {BitisTarihi:dd.MM.yyyy}";
 
-    public string ToplamMetni => $"{ToplamUcret:N0} ₺";
+    public string ToplamMetni => DogrulamaServisi.ParaMetni(ToplamUcret);
 
     public string OzetMetni =>
         $"{Plaka} · {AracAdi} · {MusteriAdSoyad} · {TarihAraligi}";

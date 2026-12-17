@@ -8,13 +8,20 @@ using AracKiralama.Services;
 
 namespace AracKiralama.ViewModels;
 
-public class MainWindowViewModel : ViewModelBase
+public class MainWindowViewModel : ViewModelBase, IDisposable
 {
     private ViewModelBase? _current;
     public ViewModelBase? Current
     {
         get => _current;
-        set => SetProperty(ref _current, value);
+        set
+        {
+            if (ReferenceEquals(_current, value)) return;
+            var eski = _current;
+            SetProperty(ref _current, value);
+            if (eski is IDisposable temizlenebilir)
+                temizlenebilir.Dispose();
+        }
     }
 
     public MainWindowViewModel()
@@ -34,7 +41,6 @@ public class MainWindowViewModel : ViewModelBase
         }
         catch (SqliteException ex)
         {
-            // Asıl SQLite mesajı gösterilir; "izin" dışındaki nedenler de anlaşılabilsin.
             baslangicHata = $"Veritabanı başlatılamadı: {ex.Message}";
         }
         catch (Exception)
@@ -42,12 +48,13 @@ public class MainWindowViewModel : ViewModelBase
             baslangicHata = "Uygulama başlatılırken beklenmedik bir hata oluştu.";
         }
 
-        GirisGoster(null, baslangicHata);
+        GirisGoster(null, baslangicHata, baslatmaBasarisiz: baslangicHata is not null);
     }
 
-    private void GirisGoster(string? bilgi = null, string? hata = null)
+    private void GirisGoster(string? bilgi = null, string? hata = null,
+                             bool baslatmaBasarisiz = false)
     {
-        Current = new GirisViewModel(OturumAc, KayitGoster, bilgi, hata);
+        Current = new GirisViewModel(OturumAc, KayitGoster, bilgi, hata, baslatmaBasarisiz);
     }
 
     private void KayitGoster()
@@ -59,7 +66,7 @@ public class MainWindowViewModel : ViewModelBase
 
     private void OturumAc(Kullanici kullanici)
     {
-        Oturum.Aktif = kullanici;
+        Oturum.Baslat(kullanici);
 
         var menu = new List<MenuOgesi>();
 
@@ -82,5 +89,14 @@ public class MainWindowViewModel : ViewModelBase
         }
 
         Current = new KabukViewModel(kullanici, menu, () => GirisGoster());
+    }
+
+    public void Dispose()
+    {
+        if (_current is IDisposable temizlenebilir)
+        {
+            temizlenebilir.Dispose();
+            _current = null;
+        }
     }
 }

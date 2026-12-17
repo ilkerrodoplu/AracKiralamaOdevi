@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using AracKiralama.ViewModels;
@@ -18,8 +19,26 @@ public partial class TaleplerView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
+        AboneGuncelle(DataContext as TaleplerViewModel);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        AboneGuncelle(DataContext as TaleplerViewModel);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        AboneGuncelle(null);
+    }
+
+    private void AboneGuncelle(TaleplerViewModel? yeni)
+    {
+        if (ReferenceEquals(_vm, yeni)) return;
         if (_vm is not null) _vm.PropertyChanged -= VmDegisti;
-        _vm = DataContext as TaleplerViewModel;
+        _vm = yeni;
         if (_vm is not null) _vm.PropertyChanged += VmDegisti;
     }
 

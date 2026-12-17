@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AracKiralama.Models;
+using AracKiralama.Services;
 
 namespace AracKiralama.Data;
 
@@ -12,6 +13,9 @@ public static class RaporDeposu
     // Gelir: iade edilen (tamamlanan) kiralamaların toplam ücreti.
     public static DonemSatiri Donem(string ad, DateTime? baslangic)
     {
+        if (!Oturum.YetkiliMi(Rol.Yonetici))
+            return new DonemSatiri { Donem = ad };
+
         using var baglanti = Veritabani.BaglantiAc();
 
         using var talep = baglanti.CreateCommand();
@@ -57,28 +61,34 @@ public static class RaporDeposu
             Donem = ad,
             Talep = talepSayisi,
             Tamamlanan = okuyucu.GetInt32(0),
-            Gelir = (decimal)okuyucu.GetDouble(1)
+            Gelir = AracDeposu.ParaOku(okuyucu, 1)
         };
     }
 
     // En çok kiralanan araçlar (kategori = false) veya kategoriler (true).
+    // Süresi geçmiş teslim alınmamış (zombi) onaylı kayıtlar sayılmaz.
     public static List<RaporSatiri> EnCokKiralanan(bool kategori)
     {
+        var satirlar = new List<RaporSatiri>();
+        if (!Oturum.YetkiliMi(Rol.Yonetici))
+            return satirlar;
+
         string alan = kategori
             ? "a.Kategori"
             : "a.Marka || ' ' || a.Model || ' (' || a.Plaka || ')'";
 
-        var satirlar = new List<RaporSatiri>();
         using var baglanti = Veritabani.BaglantiAc();
         using var komut = baglanti.CreateCommand();
         komut.CommandText = $@"
             SELECT {alan}, COUNT(*) AS Sayi
             FROM Kiralamalar k
             JOIN Araclar a ON a.Id = k.AracId
-            WHERE k.Durum IN ('Onaylandi', 'Kiralandi', 'IadeEdildi')
+            WHERE k.Durum IN ('Kiralandi', 'IadeEdildi')
+               OR (k.Durum = 'Onaylandi' AND k.BitisTarihi > $bugun)
             GROUP BY {alan}
             ORDER BY Sayi DESC, 1
             LIMIT 5;";
+        komut.Parameters.AddWithValue("$bugun", KiralamaDeposu.Bugun);
 
         using var okuyucu = komut.ExecuteReader();
         while (okuyucu.Read())

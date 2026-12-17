@@ -29,35 +29,54 @@ public static class Veritabani
 
     public static string EnvYolu => Path.Combine(UygulamaKlasoru, ".env");
 
+    // Klasör yolunda ";" gibi özel karakterler olsa bile bağlantı dizesi güvenli oluşturulur.
+    public static string BaglantiDizesi =>
+        new SqliteConnectionStringBuilder { DataSource = DbYolu }.ToString();
+
     public static SqliteConnection BaglantiAc()
     {
-        var baglanti = new SqliteConnection($"Data Source={DbYolu}");
+        var baglanti = new SqliteConnection(BaglantiDizesi);
         baglanti.Open();
 
         using var komut = baglanti.CreateCommand();
-        komut.CommandText = "PRAGMA foreign_keys = ON;";
+        komut.CommandText = "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;";
         komut.ExecuteNonQuery();
         return baglanti;
     }
+
+    // Eşzamanlı yazma yarışlarını (TOCTOU) önlemek için IMMEDIATE işlem başlatır.
+    public static SqliteTransaction YazmaIslemiBaslat(SqliteConnection baglanti) =>
+        baglanti.BeginTransaction(deferred: false);
 
     public static void Baslat()
     {
         Directory.CreateDirectory(Klasor);
 
-        if (!File.Exists(SemaSqlYolu))
-        {
-            throw new FileNotFoundException(
-                "Veritabanı şema dosyası bulunamadı (Assets/veritabani.sql).",
-                SemaSqlYolu);
-        }
-
-        string semaSql = File.ReadAllText(SemaSqlYolu);
-
         SemaGecisi.Uygula();
 
-        using (var baglanti = BaglantiAc())
-        using (var komut = baglanti.CreateCommand())
+        bool kurulumGerekli;
+        using (var kontrol = BaglantiAc())
+        using (var komut = kontrol.CreateCommand())
         {
+            komut.CommandText = @"
+                SELECT COUNT(*) FROM sqlite_master
+                WHERE type = 'table'
+                  AND name IN ('Kullanicilar', 'Araclar', 'Kiralamalar', 'TeslimIade');";
+            kurulumGerekli = Convert.ToInt32(komut.ExecuteScalar()) < 4;
+        }
+
+        if (kurulumGerekli)
+        {
+            if (!File.Exists(SemaSqlYolu))
+            {
+                throw new FileNotFoundException(
+                    "Veritabanı şema dosyası bulunamadı (Assets/veritabani.sql).",
+                    SemaSqlYolu);
+            }
+
+            string semaSql = File.ReadAllText(SemaSqlYolu);
+            using var baglanti = BaglantiAc();
+            using var komut = baglanti.CreateCommand();
             komut.CommandText = semaSql;
             komut.ExecuteNonQuery();
         }
@@ -68,8 +87,14 @@ public static class Veritabani
     // Yalnızca sistemde henüz yönetici yoksa .env dosyasındaki bilgilerle ilk admini oluşturur.
     private static void IlkAdminiOlustur()
     {
-        if (KullaniciDeposu.YoneticiVarMi())
+        if (KullaniciDeposu.AktifYoneticiVarMi())
             return;
+
+        if (KullaniciDeposu.YoneticiVarMi())
+        {
+            throw new InvalidOperationException(
+                "Sistemde aktif bir yönetici hesabı bulunamadı. Veritabanını kontrol edin.");
+        }
 
         if (!File.Exists(EnvYolu))
         {
@@ -97,9 +122,12 @@ public static class Veritabani
                 $".env dosyasındaki ilk yönetici bilgileri geçersiz: {hata}");
         }
 
-        if (!KullaniciDeposu.EpostaVarMi(eposta!))
+        if (KullaniciDeposu.EpostaVarMi(eposta!))
         {
-            KullaniciDeposu.Ekle(adSoyad!, eposta!, telefon!, sifre!, Rol.Yonetici);
+            throw new InvalidOperationException(
+                ".env dosyasındaki yönetici e-postası zaten başka bir hesap tarafından kullanılıyor.");
         }
+
+        KullaniciDeposu.Ekle(adSoyad!, eposta!, telefon!, sifre!, Rol.Yonetici);
     }
 }

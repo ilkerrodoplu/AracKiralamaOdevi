@@ -1,4 +1,6 @@
+using System;
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -21,7 +23,7 @@ public class KiralamalarimViewModel : ViewModelBase
         set
         {
             if (SetProperty(ref _seciliKiralama, value))
-                ((RelayCommand)IptalEtCommand).NotifyCanExecuteChanged();
+                _iptalEtCommand.NotifyCanExecuteChanged();
         }
     }
 
@@ -55,14 +57,15 @@ public class KiralamalarimViewModel : ViewModelBase
 
     public bool ListeAcik => !DetayAcik;
 
+    private readonly AsyncRelayCommand _iptalEtCommand;
     public ICommand YenileCommand { get; }
-    public ICommand IptalEtCommand { get; }
+    public ICommand IptalEtCommand => _iptalEtCommand;
     public ICommand GeriCommand { get; }
 
     public KiralamalarimViewModel()
     {
         YenileCommand = new RelayCommand(Yenile);
-        IptalEtCommand = new RelayCommand(IptalEt, IptalEdilebilir);
+        _iptalEtCommand = new AsyncRelayCommand(IptalEtAsync, IptalEdilebilir);
         GeriCommand = new RelayCommand(() => DetayAcik = false);
 
         Yenile();
@@ -76,12 +79,18 @@ public class KiralamalarimViewModel : ViewModelBase
 
     private void Yenile()
     {
-        DetayAcik = false;   // liste yenilenince seçim düşer; detay sayfası boş kalmasın
+        DetayAcik = false;
         try
         {
+            Hata = "";
             Kiralamalar.Clear();
-            int musteriId = Oturum.Aktif!.Id;
-            var liste = KiralamaDeposu.MusteriyeGoreListele(musteriId);
+            if (Oturum.Aktif is null)
+            {
+                OnPropertyChanged(nameof(ListeBosMu));
+                return;
+            }
+
+            var liste = KiralamaDeposu.MusteriyeGoreListele(Oturum.Aktif.Id);
             foreach (var k in liste)
                 Kiralamalar.Add(k);
             OnPropertyChanged(nameof(ListeBosMu));
@@ -93,20 +102,31 @@ public class KiralamalarimViewModel : ViewModelBase
     }
 
     private bool IptalEdilebilir() =>
-        SeciliKiralama?.Durum == KiralamaDurumu.Beklemede;
+        SeciliKiralama is not null
+        && (SeciliKiralama.Durum == KiralamaDurumu.Beklemede
+            || (SeciliKiralama.Durum == KiralamaDurumu.Onaylandi
+                && SeciliKiralama.BaslangicTarihi.Date > DateTime.Today));
 
-    private async void IptalEt()
+    private async Task IptalEtAsync()
     {
-        if (SeciliKiralama is null) return;
+        var secili = SeciliKiralama;
+        if (secili is null) return;
 
-        bool onay = await OnayPenceresi.SorAsync(
-            "Talep İptali",
-            $"{SeciliKiralama.AracAdi} ({SeciliKiralama.TarihAraligi}) için oluşturduğunuz talebi iptal etmek istiyor musunuz?");
-        if (!onay) return;
+        try
+        {
+            bool onay = await OnayPenceresi.SorAsync(
+                "Kiralama İptali",
+                $"{secili.AracAdi} ({secili.TarihAraligi}) için kaydınızı iptal etmek istiyor musunuz?");
+            if (!onay) return;
 
-        string? hata = KiralamaServisi.IptalEt(SeciliKiralama.Id);
-        Hata = hata ?? "";
-        Bilgi = hata is null ? "Talep iptal edildi." : "";
-        Yenile();
+            string? hata = KiralamaServisi.IptalEt(secili.Id);
+            Yenile();
+            Hata = hata ?? "";
+            Bilgi = hata is null ? "Kiralama kaydı iptal edildi." : "";
+        }
+        catch (Exception)
+        {
+            Hata = "İptal işlemi sırasında beklenmedik bir hata oluştu.";
+        }
     }
 }

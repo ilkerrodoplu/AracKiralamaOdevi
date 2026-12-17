@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -11,7 +13,7 @@ using AracKiralama.Views;
 
 namespace AracKiralama.ViewModels;
 
-// Yönetici: kullanıcıları listeler, filtreler, personel ekler/kaldırır, rol atar.
+// Yönetici: kullanıcıları listeler, filtreler, personel ekler, rol atar ve hesapları pasifleştirir/aktifleştirir.
 public class KullanicilarViewModel : ViewModelBase
 {
     private const string Tumu = "Tümü";
@@ -55,9 +57,9 @@ public class KullanicilarViewModel : ViewModelBase
                         ?? Roller[1];
                 }
 
-                ((RelayCommand)RolAtaCommand).NotifyCanExecuteChanged();
-                ((RelayCommand)PersonelKaldirCommand).NotifyCanExecuteChanged();
-                ((RelayCommand)PersonelAktiflestirCommand).NotifyCanExecuteChanged();
+                _rolAtaCommand.NotifyCanExecuteChanged();
+                _hesapPasiflestirCommand.NotifyCanExecuteChanged();
+                ((RelayCommand)HesapAktiflestirCommand).NotifyCanExecuteChanged();
             }
         }
     }
@@ -73,28 +75,28 @@ public class KullanicilarViewModel : ViewModelBase
     public string AdSoyad
     {
         get => _adSoyad;
-        set => SetProperty(ref _adSoyad, value);
+        set => SetProperty(ref _adSoyad, value ?? "");
     }
 
     private string _eposta = "";
     public string Eposta
     {
         get => _eposta;
-        set => SetProperty(ref _eposta, value);
+        set => SetProperty(ref _eposta, value ?? "");
     }
 
     private string _telefon = "";
     public string Telefon
     {
         get => _telefon;
-        set => SetProperty(ref _telefon, value);
+        set => SetProperty(ref _telefon, value ?? "");
     }
 
     private string _sifre = "";
     public string Sifre
     {
         get => _sifre;
-        set => SetProperty(ref _sifre, value);
+        set => SetProperty(ref _sifre, value ?? "");
     }
 
     private string _hata = "";
@@ -111,11 +113,14 @@ public class KullanicilarViewModel : ViewModelBase
         set => SetProperty(ref _bilgi, value);
     }
 
+    private readonly AsyncRelayCommand _rolAtaCommand;
+    private readonly AsyncRelayCommand _hesapPasiflestirCommand;
+
     public ICommand YenileCommand { get; }
     public ICommand PersonelEkleCommand { get; }
-    public ICommand RolAtaCommand { get; }
-    public ICommand PersonelKaldirCommand { get; }
-    public ICommand PersonelAktiflestirCommand { get; }
+    public ICommand RolAtaCommand => _rolAtaCommand;
+    public ICommand HesapPasiflestirCommand => _hesapPasiflestirCommand;
+    public ICommand HesapAktiflestirCommand { get; }
 
     public KullanicilarViewModel()
     {
@@ -123,9 +128,9 @@ public class KullanicilarViewModel : ViewModelBase
 
         YenileCommand = new RelayCommand(Yenile);
         PersonelEkleCommand = new RelayCommand(PersonelEkle);
-        RolAtaCommand = new RelayCommand(RolAta, RolAtanabilir);
-        PersonelKaldirCommand = new RelayCommand(PersonelKaldir, PersonelKaldirilabilir);
-        PersonelAktiflestirCommand = new RelayCommand(PersonelAktiflestir, Aktiflestirilebilir);
+        _rolAtaCommand = new AsyncRelayCommand(RolAtaAsync, RolAtanabilir);
+        _hesapPasiflestirCommand = new AsyncRelayCommand(HesapPasiflestirAsync, Pasiflestirilebilir);
+        HesapAktiflestirCommand = new RelayCommand(HesapAktiflestir, Aktiflestirilebilir);
 
         Yenile();
     }
@@ -134,8 +139,12 @@ public class KullanicilarViewModel : ViewModelBase
     {
         try
         {
+            Hata = "";
+            int? seciliId = SeciliKullanici?.Id;
             _tumu = KullaniciDeposu.Listele();
             Filtrele();
+            if (seciliId is not null)
+                SeciliKullanici = Kullanicilar.FirstOrDefault(k => k.Id == seciliId.Value);
         }
         catch (SqliteException)
         {
@@ -160,59 +169,91 @@ public class KullanicilarViewModel : ViewModelBase
         Hata = hata ?? "";
         if (hata is not null) return;
 
-        Bilgi = "Personel eklendi.";
         AdSoyad = "";
         Eposta = "";
         Telefon = "";
         Sifre = "";
         Yenile();
+        Bilgi = "Personel eklendi.";
     }
 
     private bool RolAtanabilir() =>
         SeciliKullanici is not null && SeciliKullanici.Id != Oturum.Aktif?.Id;
 
-    private bool PersonelKaldirilabilir() =>
+    private bool Pasiflestirilebilir() =>
         SeciliKullanici is not null
-        && SeciliKullanici.Rol == Rol.Personel
+        && SeciliKullanici.Id != Oturum.Aktif?.Id
         && SeciliKullanici.Aktif;
 
     private bool Aktiflestirilebilir() =>
-        SeciliKullanici is not null
-        && SeciliKullanici.Rol == Rol.Personel
-        && !SeciliKullanici.Aktif;
+        SeciliKullanici is not null && !SeciliKullanici.Aktif;
 
-    private void RolAta()
+    private async Task RolAtaAsync()
     {
-        if (SeciliKullanici is null) return;
-        string? hata = YonetimServisi.RolAta(SeciliKullanici.Id, SecilenRol.Deger);
-        Uygula(hata, "Rol atandı.");
+        var secili = SeciliKullanici;
+        var hedefRol = SecilenRol;
+        if (secili is null) return;
+
+        if (secili.Rol == hedefRol.Deger)
+        {
+            Bilgi = "";
+            Hata = "Kullanıcı zaten bu rolde.";
+            return;
+        }
+
+        try
+        {
+            string ekUyari = hedefRol.Deger == Rol.Yonetici
+                ? " Bu rol tam sistem yönetimi yetkisi verir."
+                : "";
+            bool onay = await OnayPenceresi.SorAsync(
+                "Rol Değişikliği",
+                $"{secili.AdSoyad} ({secili.Eposta}) kullanıcısının rolünü \"{secili.RolMetni}\" → \"{hedefRol.Ad}\" olarak değiştirmek istiyor musunuz?{ekUyari}");
+            if (!onay) return;
+
+            string? hata = YonetimServisi.RolAta(secili.Id, hedefRol.Deger);
+            Uygula(hata, "Rol atandı.");
+        }
+        catch (Exception)
+        {
+            Hata = "Rol atama sırasında beklenmedik bir hata oluştu.";
+        }
     }
 
-    private async void PersonelKaldir()
+    private async Task HesapPasiflestirAsync()
     {
-        if (SeciliKullanici is null) return;
+        var secili = SeciliKullanici;
+        if (secili is null) return;
 
-        bool onay = await OnayPenceresi.SorAsync(
-            "Personel Kaldırma",
-            $"{SeciliKullanici.AdSoyad} ({SeciliKullanici.Eposta}) personel hesabını pasifleştirmek istiyor musunuz?");
-        if (!onay) return;
+        try
+        {
+            bool onay = await OnayPenceresi.SorAsync(
+                "Hesap Pasifleştirme",
+                $"{secili.AdSoyad} ({secili.Eposta}) hesabını pasifleştirmek istiyor musunuz?");
+            if (!onay) return;
 
-        string? hata = YonetimServisi.PersonelKaldir(SeciliKullanici.Id);
-        Uygula(hata, "Personel hesabı kaldırıldı (pasifleştirildi).");
+            string? hata = YonetimServisi.HesapPasiflestir(secili.Id);
+            Uygula(hata, "Hesap pasifleştirildi.");
+        }
+        catch (Exception)
+        {
+            Hata = "Pasifleştirme sırasında beklenmedik bir hata oluştu.";
+        }
     }
 
-    private void PersonelAktiflestir()
+    private void HesapAktiflestir()
     {
-        if (SeciliKullanici is null) return;
-        string? hata = YonetimServisi.PersonelAktiflestir(SeciliKullanici.Id);
+        var secili = SeciliKullanici;
+        if (secili is null) return;
+        string? hata = YonetimServisi.HesapAktiflestir(secili.Id);
         Uygula(hata, "Hesap tekrar aktifleştirildi.");
     }
 
     private void Uygula(string? hata, string basari)
     {
-        Hata = hata ?? "";
-        Bilgi = hata is null ? basari : "";
         if (hata is null)
             Yenile();
+        Hata = hata ?? "";
+        Bilgi = hata is null ? basari : "";
     }
 }

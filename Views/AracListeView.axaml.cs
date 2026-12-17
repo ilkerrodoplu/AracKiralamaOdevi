@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using AracKiralama.ViewModels;
 
@@ -18,10 +19,29 @@ public partial class AracListeView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_vm is not null) _vm.PropertyChanged -= VmDegisti;
-        _vm = DataContext as AracListeViewModel;
-        if (_vm is not null) _vm.PropertyChanged += VmDegisti;
+        AboneGuncelle(DataContext as AracListeViewModel);
         TakvimleriGuncelle();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        AboneGuncelle(DataContext as AracListeViewModel);
+        TakvimleriGuncelle();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        AboneGuncelle(null);
+    }
+
+    private void AboneGuncelle(AracListeViewModel? yeni)
+    {
+        if (ReferenceEquals(_vm, yeni)) return;
+        if (_vm is not null) _vm.PropertyChanged -= VmDegisti;
+        _vm = yeni;
+        if (_vm is not null) _vm.PropertyChanged += VmDegisti;
     }
 
     // Takvim, şablonu açılana kadar BlackoutDates koleksiyonunu oluşturmayabilir;
@@ -34,9 +54,7 @@ public partial class AracListeView : UserControl
             TakvimleriGuncelle();
     }
 
-    // Aralık [Bas, Bit): başlangıç Bas..Bit-1 olamaz, bitiş Bas+1..Bit olamaz
-    // (KiralamaDeposu.Cakisiyor ile aynı kural). Aralığı kapsayan seçimleri
-    // ViewModel'deki müsaitlik kontrolü yakalar.
+    // Aralık [Bas, Bit): başlangıç Bas..Bit-1 olamaz, bitiş Bas+1..Bit olamaz.
     private void TakvimleriGuncelle()
     {
         dpBaslangic.BlackoutDates?.Clear();
@@ -50,7 +68,23 @@ public partial class AracListeView : UserControl
         }
     }
 
+    // Seçili tarih aralığın içindeyse aralığı iki parçaya bölerek kalan tüm dolu günleri korur.
     private static void Ekle(CalendarDatePicker takvim, DateTime bas, DateTime bit)
+    {
+        if (bit < bas || takvim.BlackoutDates is null) return;
+
+        DateTime? secili = takvim.SelectedDate?.Date;
+        if (secili is not null && secili.Value >= bas.Date && secili.Value <= bit.Date)
+        {
+            AralikEkle(takvim, bas.Date, secili.Value.AddDays(-1));
+            AralikEkle(takvim, secili.Value.AddDays(1), bit.Date);
+            return;
+        }
+
+        AralikEkle(takvim, bas.Date, bit.Date);
+    }
+
+    private static void AralikEkle(CalendarDatePicker takvim, DateTime bas, DateTime bit)
     {
         if (bit < bas) return;
         try
@@ -59,7 +93,6 @@ public partial class AracListeView : UserControl
         }
         catch (ArgumentOutOfRangeException)
         {
-            // Seçili tarih bu aralıktaysa eklenemez; uyarıyı HesapUyari zaten gösterir.
         }
     }
 }

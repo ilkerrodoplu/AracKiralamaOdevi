@@ -34,11 +34,11 @@
                 <WrapPanel>
                     <Button Content="Rolü Ata" Command="{Binding RolAtaCommand}"
                             Margin="0,0,8,6" />
-                    <Button Classes="tehlike" Content="Personeli Kaldır"
-                            Command="{Binding PersonelKaldirCommand}"
+                    <Button Classes="tehlike" Content="Hesabı Pasifleştir"
+                            Command="{Binding HesapPasiflestirCommand}"
                             Margin="0,0,8,6" />
                     <Button Content="Aktifleştir"
-                            Command="{Binding PersonelAktiflestirCommand}"
+                            Command="{Binding HesapAktiflestirCommand}"
                             Margin="0,0,0,6" />
                 </WrapPanel>
 

@@ -13,7 +13,7 @@
         <TextBlock Grid.Row="1" Grid.Column="0" ZIndex="1"
                    Text="Filoda kayıtlı araç bulunmamaktadır."
                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                   Opacity="0.6" IsVisible="{Binding ListeBosMu}" />
+                   Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding ListeBosMu}" />
         <TableView Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Araclar}"
                    SelectedItem="{Binding SeciliArac, Mode=TwoWay}">
             <TableView.Columns>

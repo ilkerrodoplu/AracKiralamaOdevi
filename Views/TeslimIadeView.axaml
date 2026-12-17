@@ -24,7 +24,7 @@
 
                 <TextBlock Text="Teslim veya iade bekleyen kiralama bulunmamaktadır."
                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Opacity="0.6" IsVisible="{Binding ListeBosMu}" />
+                           Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding ListeBosMu}" />
             </Grid>
 
             <Border Grid.Column="1" Padding="16" CornerRadius="8" Background="#14000000">
@@ -47,6 +47,9 @@
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center" />
                         <Button Classes="birincil" Content="Araç İade Al" Command="{Binding IadeAlCommand}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" />
+                        <Button Classes="tehlike" Content="Onayı İptal Et" Command="{Binding OnayIptalEtCommand}"
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Center" />
 

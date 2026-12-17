@@ -1,7 +1,9 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
@@ -14,15 +16,13 @@ using AracKiralama.Views;
 namespace AracKiralama.ViewModels;
 
 // Yönetici: araç ekleme, düzenleme, bakım/pasif durumu, silme ve fotoğraf.
-public class AracFiloViewModel : ViewModelBase
+public class AracFiloViewModel : ViewModelBase, IDisposable
 {
     public ObservableCollection<Arac> Araclar { get; } = new();
 
-    public string[] Kategoriler { get; } =
-        { "Ekonomik", "Konfor", "SUV", "Elektrikli", "Lüks" };
-    public string[] Yakitlar { get; } =
-        { "Benzin", "Dizel", "Hibrit", "Elektrik", "LPG" };
-    public string[] Vitesler { get; } = { "Manuel", "Otomatik" };
+    public string[] Kategoriler => YonetimServisi.Kategoriler;
+    public string[] Yakitlar => YonetimServisi.Yakitlar;
+    public string[] Vitesler => YonetimServisi.Vitesler;
 
     public DurumSecenegi[] Durumlar { get; } =
     {
@@ -30,6 +30,9 @@ public class AracFiloViewModel : ViewModelBase
         new(AracDurumu.Bakimda, "Bakımda"),
         new(AracDurumu.Pasif, "Pasif")
     };
+
+    // Henüz veritabanına kaydedilmemiş yüklenen fotoğraf (iptal/değişimde silinir).
+    private string? _bekleyenYukleme;
 
     private Arac? _seciliArac;
     public Arac? SeciliArac
@@ -40,7 +43,7 @@ public class AracFiloViewModel : ViewModelBase
             if (SetProperty(ref _seciliArac, value))
             {
                 ((RelayCommand)GuncelleCommand).NotifyCanExecuteChanged();
-                ((RelayCommand)SilCommand).NotifyCanExecuteChanged();
+                _silCommand.NotifyCanExecuteChanged();
 
                 if (value is not null)
                     SeciliKaydiFormaAktar(value);
@@ -52,28 +55,28 @@ public class AracFiloViewModel : ViewModelBase
     public string Plaka
     {
         get => _plaka;
-        set => SetProperty(ref _plaka, value);
+        set => SetProperty(ref _plaka, value ?? "");
     }
 
     private string _marka = "";
     public string Marka
     {
         get => _marka;
-        set => SetProperty(ref _marka, value);
+        set => SetProperty(ref _marka, value ?? "");
     }
 
     private string _model = "";
     public string Model
     {
         get => _model;
-        set => SetProperty(ref _model, value);
+        set => SetProperty(ref _model, value ?? "");
     }
 
     private string _modelYili = "";
     public string ModelYili
     {
         get => _modelYili;
-        set => SetProperty(ref _modelYili, value);
+        set => SetProperty(ref _modelYili, value ?? "");
     }
 
     private string _kategori = "Ekonomik";
@@ -101,14 +104,14 @@ public class AracFiloViewModel : ViewModelBase
     public string Kilometre
     {
         get => _kilometre;
-        set => SetProperty(ref _kilometre, value);
+        set => SetProperty(ref _kilometre, value ?? "");
     }
 
     private string _gunlukUcret = "";
     public string GunlukUcret
     {
         get => _gunlukUcret;
-        set => SetProperty(ref _gunlukUcret, value);
+        set => SetProperty(ref _gunlukUcret, value ?? "");
     }
 
     private DurumSecenegi _secilenDurum;
@@ -124,9 +127,10 @@ public class AracFiloViewModel : ViewModelBase
         get => _fotografYolu;
         set
         {
-            if (SetProperty(ref _fotografYolu, value))
+            string yeni = value ?? "";
+            if (SetProperty(ref _fotografYolu, yeni))
             {
-                Onizleme = Arac.Yukle(value);
+                Onizleme = Arac.Yukle(yeni);
                 ((RelayCommand)FotografKaldirCommand).NotifyCanExecuteChanged();
             }
         }
@@ -138,11 +142,12 @@ public class AracFiloViewModel : ViewModelBase
         get => _onizleme;
         set
         {
-            if (SetProperty(ref _onizleme, value))
-            {
-                OnPropertyChanged(nameof(OnizlemeVarMi));
-                OnPropertyChanged(nameof(OnizlemeYokMu));
-            }
+            if (ReferenceEquals(_onizleme, value)) return;
+            var eski = _onizleme;
+            SetProperty(ref _onizleme, value);
+            OnPropertyChanged(nameof(OnizlemeVarMi));
+            OnPropertyChanged(nameof(OnizlemeYokMu));
+            eski?.Dispose();
         }
     }
 
@@ -165,10 +170,12 @@ public class AracFiloViewModel : ViewModelBase
 
     public bool ListeBosMu => Araclar.Count == 0;
 
+    private readonly AsyncRelayCommand _silCommand;
+
     public ICommand YenileCommand { get; }
     public ICommand EkleCommand { get; }
     public ICommand GuncelleCommand { get; }
-    public ICommand SilCommand { get; }
+    public ICommand SilCommand => _silCommand;
     public ICommand FormuTemizleCommand { get; }
     public ICommand FotografKaldirCommand { get; }
 
@@ -179,7 +186,7 @@ public class AracFiloViewModel : ViewModelBase
         YenileCommand = new RelayCommand(Yenile);
         EkleCommand = new RelayCommand(Ekle);
         GuncelleCommand = new RelayCommand(Guncelle, AracSecili);
-        SilCommand = new RelayCommand(Sil, AracSecili);
+        _silCommand = new AsyncRelayCommand(SilAsync, AracSecili);
         FormuTemizleCommand = new RelayCommand(FormuTemizle);
         FotografKaldirCommand = new RelayCommand(FotografKaldir, FotografVarMi);
 
@@ -190,13 +197,16 @@ public class AracFiloViewModel : ViewModelBase
     {
         try
         {
+            Hata = "";
             int? seciliId = SeciliArac?.Id;
-            Araclar.Clear();
-            foreach (var a in AracDeposu.TumunuListele())
+            var yeniListe = AracDeposu.TumunuListele();
+
+            SeciliArac = null;
+            EskiAraclariTemizle();
+            foreach (var a in yeniListe)
                 Araclar.Add(a);
             OnPropertyChanged(nameof(ListeBosMu));
 
-            // Seçim korunur; tablo ile form birbirinden kopmaz.
             if (seciliId is not null)
                 SeciliArac = Araclar.FirstOrDefault(a => a.Id == seciliId.Value);
         }
@@ -206,30 +216,46 @@ public class AracFiloViewModel : ViewModelBase
         }
     }
 
+    private void EskiAraclariTemizle()
+    {
+        foreach (var a in Araclar)
+            a.Dispose();
+        Araclar.Clear();
+    }
+
+    private void BekleyenYuklemeyiTemizle()
+    {
+        if (_bekleyenYukleme is null) return;
+        string yol = _bekleyenYukleme;
+        _bekleyenYukleme = null;
+        YonetimServisi.KullanilmayanYuklemeDosyasiniSil(yol);
+    }
+
     private void SeciliKaydiFormaAktar(Arac value)
     {
+        BekleyenYuklemeyiTemizle();
         Plaka = value.Plaka;
         Marka = value.Marka;
         Model = value.Model;
-        ModelYili = value.ModelYili.ToString();
-        Kategori = value.Kategori;
-        Yakit = value.Yakit;
-        Vites = value.Vites;
-        Kilometre = value.Kilometre.ToString();
-        GunlukUcret = value.GunlukUcret.ToString("0.##");
+        ModelYili = value.ModelYili.ToString(CultureInfo.InvariantCulture);
+        Kategori = Kategoriler.Contains(value.Kategori) ? value.Kategori : Kategoriler[0];
+        Yakit = Yakitlar.Contains(value.Yakit) ? value.Yakit : Yakitlar[0];
+        Vites = Vitesler.Contains(value.Vites) ? value.Vites : Vitesler[0];
+        Kilometre = value.Kilometre.ToString(CultureInfo.InvariantCulture);
+        GunlukUcret = value.GunlukUcret.ToString("0.##", DogrulamaServisi.Tr);
         SecilenDurum = Durumlar.FirstOrDefault(d => d.Deger == value.Durum) ?? Durumlar[0];
         FotografYolu = value.FotografYolu;
         Hata = "";
         Bilgi = "";
     }
 
-    // Seçilen görseli uygulama klasörüne kopyalar; özgün dosya silinse de fotoğraf kalır.
+    // Seçilen görseli uygulama klasörüne kopyalar; kaydedilmezse temizlenir.
     public void FotografAta(string kaynakYol)
     {
+        string? hedef = null;
         try
         {
-            string uzanti = Path.GetExtension(kaynakYol).ToLowerInvariant();
-            if (uzanti is not (".jpg" or ".jpeg" or ".png" or ".webp"))
+            if (!Arac.UzantiGecerliMi(kaynakYol))
             {
                 Hata = "Yalnızca JPG, PNG veya WEBP dosyaları seçilebilir.";
                 return;
@@ -241,10 +267,11 @@ public class AracFiloViewModel : ViewModelBase
                 return;
             }
 
+            string uzanti = Path.GetExtension(kaynakYol).ToLowerInvariant();
             string klasor = Path.Combine(Veritabani.Klasor, "Fotograflar");
             Directory.CreateDirectory(klasor);
             string dosyaAdi = Guid.NewGuid().ToString("N") + uzanti;
-            string hedef = Path.Combine(klasor, dosyaAdi);
+            hedef = Path.Combine(klasor, dosyaAdi);
             File.Copy(kaynakYol, hedef);
 
             using (var test = Arac.Yukle(hedef))
@@ -252,16 +279,23 @@ public class AracFiloViewModel : ViewModelBase
                 if (test is null)
                 {
                     File.Delete(hedef);
-                    Hata = "Seçilen dosya geçerli bir görsel değil.";
+                    Hata = "Seçilen dosya geçerli veya izin verilen boyutta (en fazla 8000×8000 px) bir görsel değil.";
                     return;
                 }
             }
 
+            BekleyenYuklemeyiTemizle();
+            string goreli = $"Assets/Fotograflar/{dosyaAdi}";
+            _bekleyenYukleme = goreli;
             Hata = "";
-            FotografYolu = $"Assets/Fotograflar/{dosyaAdi}";
+            FotografYolu = goreli;
         }
         catch (Exception)
         {
+            if (hedef is not null && File.Exists(hedef))
+            {
+                try { File.Delete(hedef); } catch (Exception) { }
+            }
             Hata = "Fotoğraf yüklenemedi.";
         }
     }
@@ -271,6 +305,7 @@ public class AracFiloViewModel : ViewModelBase
     private void FotografKaldir()
     {
         FotografYolu = "";
+        BekleyenYuklemeyiTemizle();
     }
 
     private Arac? FormdanArac(int id)
@@ -290,14 +325,16 @@ public class AracFiloViewModel : ViewModelBase
             Hata = "Model boş bırakılamaz.";
             return null;
         }
-        if (!int.TryParse(ModelYili, out int yil))
+        if (!int.TryParse(ModelYili.Trim(), NumberStyles.None,
+                          CultureInfo.InvariantCulture, out int yil))
         {
             Hata = "Model yılı geçerli bir sayı olmalıdır.";
             return null;
         }
-        if (!int.TryParse(Kilometre, out int km))
+        if (!int.TryParse(Kilometre.Trim(), NumberStyles.None,
+                          CultureInfo.InvariantCulture, out int km))
         {
-            Hata = "Kilometre geçerli bir sayı olmalıdır.";
+            Hata = "Kilometre geçerli bir tam sayı olmalıdır.";
             return null;
         }
         if (!DogrulamaServisi.Ondalik(GunlukUcret, out decimal ucret))
@@ -309,7 +346,7 @@ public class AracFiloViewModel : ViewModelBase
         return new Arac
         {
             Id = id,
-            Plaka = Plaka.Trim().ToUpperInvariant(),
+            Plaka = DogrulamaServisi.PlakaDuzenle(Plaka),
             Marka = Marka.Trim(),
             Model = Model.Trim(),
             ModelYili = yil,
@@ -333,6 +370,7 @@ public class AracFiloViewModel : ViewModelBase
         Hata = hata ?? "";
         if (hata is not null) return;
 
+        _bekleyenYukleme = null;   // dosya artık veritabanına bağlı
         Yenile();
         FormuTemizle();
         Bilgi = "Araç eklendi.";
@@ -342,37 +380,47 @@ public class AracFiloViewModel : ViewModelBase
 
     private void Guncelle()
     {
-        if (SeciliArac is null) return;
+        var secili = SeciliArac;
+        if (secili is null) return;
 
         Bilgi = "";
-        var arac = FormdanArac(SeciliArac.Id);
+        var arac = FormdanArac(secili.Id);
         if (arac is null) return;
 
         string? hata = YonetimServisi.AracGuncelle(arac);
         Hata = hata ?? "";
         if (hata is not null) return;
 
+        _bekleyenYukleme = null;
         Yenile();
         Bilgi = "Araç güncellendi.";
     }
 
-    private async void Sil()
+    private async Task SilAsync()
     {
-        if (SeciliArac is null) return;
+        var secili = SeciliArac;
+        if (secili is null) return;
 
-        bool onay = await OnayPenceresi.SorAsync(
-            "Araç Silme",
-            $"{SeciliArac.Plaka} ({SeciliArac.MarkaModel}) aracını silmek istiyor musunuz?");
-        if (!onay) return;
+        try
+        {
+            bool onay = await OnayPenceresi.SorAsync(
+                "Araç Silme",
+                $"{secili.Plaka} ({secili.MarkaModel}) aracını silmek istiyor musunuz?");
+            if (!onay) return;
 
-        string? hata = YonetimServisi.AracSil(SeciliArac.Id);
-        Hata = hata ?? "";
-        Bilgi = "";
-        if (hata is not null) return;
+            string? hata = YonetimServisi.AracSil(secili.Id);
+            Hata = hata ?? "";
+            Bilgi = "";
+            if (hata is not null) return;
 
-        Yenile();
-        FormuTemizle();
-        Bilgi = "Araç silindi.";
+            Yenile();
+            FormuTemizle();
+            Bilgi = "Araç silindi.";
+        }
+        catch (Exception)
+        {
+            Hata = "Araç silinirken beklenmedik bir hata oluştu.";
+        }
     }
 
     private void FormuTemizle()
@@ -384,12 +432,21 @@ public class AracFiloViewModel : ViewModelBase
         ModelYili = "";
         Kilometre = "";
         GunlukUcret = "";
-        Kategori = "Ekonomik";
-        Yakit = "Benzin";
-        Vites = "Manuel";
+        Kategori = Kategoriler[0];
+        Yakit = Yakitlar[0];
+        Vites = Vitesler[0];
         SecilenDurum = Durumlar[0];
         FotografYolu = "";
+        BekleyenYuklemeyiTemizle();
         Hata = "";
         Bilgi = "";
+    }
+
+    public void Dispose()
+    {
+        Onizleme = null;
+        BekleyenYuklemeyiTemizle();
+        SeciliArac = null;
+        EskiAraclariTemizle();
     }
 }

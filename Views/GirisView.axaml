@@ -15,11 +15,26 @@
         <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
 
         <TextBlock Text="{Binding Hata}" Foreground="#C62828"
-                   TextWrapping="Wrap" />
-        <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
-                   TextWrapping="Wrap" />
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding Hata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <Button Classes="birincil" Content="Giriş Yap" Command="{Binding GirisYapCommand}"
+        <Border CornerRadius="8" Padding="12,10" Background="#22E65100"
+                BorderBrush="#E65100" BorderThickness="1"
+                IsVisible="{Binding KilitliMi}">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding SayacMetni}" Foreground="#E65100"
+                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="Farklı bir e-posta adresi girerek beklemeden deneyebilirsiniz."
+                           FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding Bilgi, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Button Classes="birincil" Content="{Binding GirisButonMetni}"
+                Command="{Binding GirisYapCommand}"
                 IsDefault="True" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" />
         <Button Content="Hesabınız yok mu? Kayıt olun"

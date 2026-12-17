@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -31,7 +32,7 @@ public class MenuOgesi : ViewModelBase
 }
 
 // Giriş yapan kullanıcının rolüne göre menü ve içerik alanını taşır.
-public class KabukViewModel : ViewModelBase
+public class KabukViewModel : ViewModelBase, IDisposable
 {
     private readonly Action _cikis;
 
@@ -39,10 +40,15 @@ public class KabukViewModel : ViewModelBase
     public ObservableCollection<MenuOgesi> Menu { get; }
     public string RolMetni => Kullanici.RolMetni;
 
-    public string BasHarf =>
-        string.IsNullOrWhiteSpace(Kullanici.AdSoyad)
-            ? "?"
-            : Kullanici.AdSoyad.Trim()[..1].ToUpperInvariant();
+    public string BasHarf
+    {
+        get
+        {
+            string ad = (Kullanici.AdSoyad ?? "").Trim();
+            if (ad.Length == 0) return "?";
+            return StringInfo.GetNextTextElement(ad).ToUpper(DogrulamaServisi.Tr);
+        }
+    }
 
     private MenuOgesi? _seciliMenu;
     public MenuOgesi? SeciliMenu
@@ -62,7 +68,14 @@ public class KabukViewModel : ViewModelBase
     public ViewModelBase? Ekran
     {
         get => _ekran;
-        set => SetProperty(ref _ekran, value);
+        set
+        {
+            if (ReferenceEquals(_ekran, value)) return;
+            var eski = _ekran;
+            SetProperty(ref _ekran, value);
+            if (eski is IDisposable temizlenebilir)
+                temizlenebilir.Dispose();
+        }
     }
 
     public ICommand CikisCommand { get; }
@@ -99,19 +112,33 @@ public class KabukViewModel : ViewModelBase
 
     private ViewModelBase EkranOlustur(string anahtar)
     {
-        if (anahtar == "Araclar") return new AracListeViewModel();
-        if (anahtar == "Kiralamalarim") return new KiralamalarimViewModel();
-        if (anahtar == "Talepler") return new TaleplerViewModel(SayilariGuncelle);
-        if (anahtar == "TeslimIade") return new TeslimIadeViewModel();
-        if (anahtar == "GunlukOzet") return new GunlukOzetViewModel();
-        if (anahtar == "AracFilosu") return new AracFiloViewModel();
-        if (anahtar == "Kullanicilar") return new KullanicilarViewModel();
-        return new RaporlarViewModel();
+        return (Kullanici.Rol, anahtar) switch
+        {
+            (Rol.Musteri, "Araclar") => new AracListeViewModel(),
+            (Rol.Musteri, "Kiralamalarim") => new KiralamalarimViewModel(),
+            (Rol.Personel, "Talepler") => new TaleplerViewModel(SayilariGuncelle),
+            (Rol.Personel, "TeslimIade") => new TeslimIadeViewModel(),
+            (Rol.Personel, "GunlukOzet") => new GunlukOzetViewModel(),
+            (Rol.Yonetici, "AracFilosu") => new AracFiloViewModel(),
+            (Rol.Yonetici, "Kullanicilar") => new KullanicilarViewModel(),
+            (Rol.Yonetici, "Raporlar") => new RaporlarViewModel(),
+            _ => throw new InvalidOperationException("Bu ekrana erişim yetkiniz yok.")
+        };
     }
 
     private void Cikis()
     {
-        Oturum.Aktif = null;
+        Dispose();
+        Oturum.Kapat();
         _cikis();
+    }
+
+    public void Dispose()
+    {
+        if (_ekran is IDisposable temizlenebilir)
+        {
+            temizlenebilir.Dispose();
+            _ekran = null;
+        }
     }
 }

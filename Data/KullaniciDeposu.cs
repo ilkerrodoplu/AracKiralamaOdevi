@@ -28,61 +28,156 @@ public static class KullaniciDeposu
         return Convert.ToInt32(komut.ExecuteScalar()) > 0;
     }
 
-    public static bool EpostaVarMi(string eposta)
+    public static bool AktifYoneticiVarMi()
     {
         using var baglanti = Veritabani.BaglantiAc();
         using var komut = baglanti.CreateCommand();
         komut.CommandText =
+            "SELECT COUNT(*) FROM Kullanicilar WHERE Rol = 'Yonetici' AND Aktif = 1;";
+        return Convert.ToInt32(komut.ExecuteScalar()) > 0;
+    }
+
+    public static int AktifYoneticiSayisi(SqliteConnection baglanti, SqliteTransaction islem)
+    {
+        using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
+        komut.CommandText =
+            "SELECT COUNT(*) FROM Kullanicilar WHERE Rol = 'Yonetici' AND Aktif = 1;";
+        return Convert.ToInt32(komut.ExecuteScalar());
+    }
+
+    public static bool AktifRolDogrula(int id, Rol rol)
+    {
+        using var baglanti = Veritabani.BaglantiAc();
+        return AktifRolDogrula(baglanti, null, id, rol);
+    }
+
+    public static bool AktifRolDogrula(SqliteConnection baglanti, SqliteTransaction? islem,
+                                       int id, Rol rol)
+    {
+        using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
+        komut.CommandText = @"
+            SELECT COUNT(*) FROM Kullanicilar
+            WHERE Id = $id AND Rol = $rol AND Aktif = 1;";
+        komut.Parameters.AddWithValue("$id", id);
+        komut.Parameters.AddWithValue("$rol", rol.ToString());
+        return Convert.ToInt32(komut.ExecuteScalar()) > 0;
+    }
+
+    public static bool EpostaVarMi(string? eposta)
+    {
+        using var baglanti = Veritabani.BaglantiAc();
+        return EpostaVarMi(baglanti, null, eposta);
+    }
+
+    public static bool EpostaVarMi(SqliteConnection baglanti, SqliteTransaction? islem,
+                                   string? eposta)
+    {
+        using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
+        komut.CommandText =
             "SELECT COUNT(*) FROM Kullanicilar WHERE Eposta = $e;";
-        komut.Parameters.AddWithValue("$e", eposta.Trim().ToLowerInvariant());
+        komut.Parameters.AddWithValue("$e", (eposta ?? "").Trim().ToLowerInvariant());
         return Convert.ToInt32(komut.ExecuteScalar()) > 0;
     }
 
     public static void Ekle(string adSoyad, string eposta, string telefon,
                             string sifre, Rol rol)
     {
+        using var baglanti = Veritabani.BaglantiAc();
+        using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+        Ekle(baglanti, islem, adSoyad, eposta, telefon, sifre, rol);
+        islem.Commit();
+    }
+
+    public static void Ekle(SqliteConnection baglanti, SqliteTransaction islem,
+                            string adSoyad, string eposta, string telefon,
+                            string sifre, Rol rol)
+    {
         var (ozet, tuz) = SifreServisi.Olustur(sifre);
 
-        using var baglanti = Veritabani.BaglantiAc();
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = @"
             INSERT INTO Kullanicilar
                 (AdSoyad, Eposta, ParolaOzeti, ParolaTuzu, Telefon, Rol)
             VALUES ($ad, $e, $o, $t, $tel, $rol);";
-        komut.Parameters.AddWithValue("$ad", adSoyad.Trim());
-        komut.Parameters.AddWithValue("$e", eposta.Trim().ToLowerInvariant());
+        komut.Parameters.AddWithValue("$ad", (adSoyad ?? "").Trim());
+        komut.Parameters.AddWithValue("$e", (eposta ?? "").Trim().ToLowerInvariant());
         komut.Parameters.AddWithValue("$o", ozet);
         komut.Parameters.AddWithValue("$t", tuz);
-        komut.Parameters.AddWithValue("$tel", telefon.Trim());
+        komut.Parameters.AddWithValue("$tel", (telefon ?? "").Trim());
         komut.Parameters.AddWithValue("$rol", rol.ToString());
         komut.ExecuteNonQuery();
     }
 
     // E-posta veya parola yanlışsa ya da hesap pasifse null döner.
-    public static Kullanici? Giris(string eposta, string sifre)
+    // Hesap yoksa/pasifse zamanlama farkını gizlemek için sahte PBKDF2 doğrulaması yapılır.
+    public static Kullanici? Giris(string? eposta, string? sifre)
     {
+        string temizEposta = (eposta ?? "").Trim().ToLowerInvariant();
+        string hamSifre = sifre ?? "";
+
         using var baglanti = Veritabani.BaglantiAc();
         using var komut = baglanti.CreateCommand();
         komut.CommandText = @"
             SELECT Id, AdSoyad, Eposta, Telefon, Rol,
                    ParolaOzeti, ParolaTuzu, Aktif
             FROM Kullanicilar WHERE Eposta = $e;";
-        komut.Parameters.AddWithValue("$e", eposta.Trim().ToLowerInvariant());
+        komut.Parameters.AddWithValue("$e", temizEposta);
 
         using var okuyucu = komut.ExecuteReader();
-        if (!okuyucu.Read()) return null;
-        if (okuyucu.GetInt32(7) == 0) return null;
-        if (!SifreServisi.Dogrula(sifre, okuyucu.GetString(5),
-                                  okuyucu.GetString(6)))
+        if (!okuyucu.Read() || okuyucu.GetInt32(7) == 0)
+        {
+            SifreServisi.SahteDogrula(hamSifre);
             return null;
+        }
+
+        int id = okuyucu.GetInt32(0);
+        string adSoyad = okuyucu.GetString(1);
+        string kayitEposta = okuyucu.GetString(2);
+        string telefon = okuyucu.GetString(3);
+        string rolMetin = okuyucu.GetString(4);
+        string ozet = okuyucu.GetString(5);
+        string tuz = okuyucu.GetString(6);
+
+        if (!SifreServisi.Dogrula(hamSifre, ozet, tuz, out bool guncellemeGerekli))
+            return null;
+
+        if (!Enum.TryParse<Rol>(rolMetin, out Rol rol))
+            return null;
+
+        // Eski 100.000 turlu parola özeti başarılı girişte 600.000 turlu biçime yükseltilir.
+        if (guncellemeGerekli)
+        {
+            okuyucu.Close();
+            try
+            {
+                var (yeniOzet, yeniTuz) = SifreServisi.Olustur(hamSifre);
+                using var guncelle = baglanti.CreateCommand();
+                guncelle.CommandText = @"
+                    UPDATE Kullanicilar
+                    SET ParolaOzeti = $o, ParolaTuzu = $t
+                    WHERE Id = $id;";
+                guncelle.Parameters.AddWithValue("$o", yeniOzet);
+                guncelle.Parameters.AddWithValue("$t", yeniTuz);
+                guncelle.Parameters.AddWithValue("$id", id);
+                guncelle.ExecuteNonQuery();
+            }
+            catch (SqliteException)
+            {
+                // Özet yükseltme başarısız olursa giriş engellenmez.
+            }
+        }
 
         return new Kullanici
         {
-            Id = okuyucu.GetInt32(0),
-            AdSoyad = okuyucu.GetString(1),
-            Eposta = okuyucu.GetString(2),
-            Telefon = okuyucu.GetString(3),
-            Rol = Enum.Parse<Rol>(okuyucu.GetString(4)),
+            Id = id,
+            AdSoyad = adSoyad,
+            Eposta = kayitEposta,
+            Telefon = telefon,
+            Rol = rol,
             Aktif = true
         };
     }
@@ -90,6 +185,9 @@ public static class KullaniciDeposu
     public static List<Kullanici> Listele()
     {
         var liste = new List<Kullanici>();
+        if (!Oturum.YetkiliMi(Rol.Yonetici))
+            return liste;
+
         using var baglanti = Veritabani.BaglantiAc();
         using var komut = baglanti.CreateCommand();
         komut.CommandText = Secim + "ORDER BY Rol DESC, AdSoyad;";
@@ -102,7 +200,13 @@ public static class KullaniciDeposu
     public static Kullanici? Getir(int id)
     {
         using var baglanti = Veritabani.BaglantiAc();
+        return Getir(baglanti, null, id);
+    }
+
+    public static Kullanici? Getir(SqliteConnection baglanti, SqliteTransaction? islem, int id)
+    {
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = Secim + "WHERE Id = $id;";
         komut.Parameters.AddWithValue("$id", id);
         using var okuyucu = komut.ExecuteReader();
@@ -112,7 +216,16 @@ public static class KullaniciDeposu
     public static void RolGuncelle(int id, Rol rol)
     {
         using var baglanti = Veritabani.BaglantiAc();
+        using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+        RolGuncelle(baglanti, islem, id, rol);
+        islem.Commit();
+    }
+
+    public static void RolGuncelle(SqliteConnection baglanti, SqliteTransaction islem,
+                                   int id, Rol rol)
+    {
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = "UPDATE Kullanicilar SET Rol = $r WHERE Id = $id;";
         komut.Parameters.AddWithValue("$r", rol.ToString());
         komut.Parameters.AddWithValue("$id", id);
@@ -123,7 +236,16 @@ public static class KullaniciDeposu
     public static void AktifGuncelle(int id, bool aktif)
     {
         using var baglanti = Veritabani.BaglantiAc();
+        using var islem = Veritabani.YazmaIslemiBaslat(baglanti);
+        AktifGuncelle(baglanti, islem, id, aktif);
+        islem.Commit();
+    }
+
+    public static void AktifGuncelle(SqliteConnection baglanti, SqliteTransaction islem,
+                                     int id, bool aktif)
+    {
         using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
         komut.CommandText = "UPDATE Kullanicilar SET Aktif = $a WHERE Id = $id;";
         komut.Parameters.AddWithValue("$a", aktif ? 1 : 0);
         komut.Parameters.AddWithValue("$id", id);
@@ -132,13 +254,16 @@ public static class KullaniciDeposu
 
     private static Kullanici Oku(SqliteDataReader okuyucu)
     {
+        string rolMetin = okuyucu.GetString(4);
+        Rol rol = Enum.TryParse<Rol>(rolMetin, out var cozulmus) ? cozulmus : Rol.Musteri;
+
         return new Kullanici
         {
             Id = okuyucu.GetInt32(0),
             AdSoyad = okuyucu.GetString(1),
             Eposta = okuyucu.GetString(2),
             Telefon = okuyucu.GetString(3),
-            Rol = Enum.Parse<Rol>(okuyucu.GetString(4)),
+            Rol = rol,
             Aktif = okuyucu.GetInt32(5) == 1
         };
     }

@@ -38,7 +38,7 @@ public partial class OnayPenceresi : Window
         var anaPencere = lifetime?.MainWindow;
 
         if (anaPencere is null)
-            return true;
+            return false;
 
         var pencere = new OnayPenceresi(baslik, mesaj);
         return await pencere.ShowDialog<bool>(anaPencere);

@@ -35,8 +35,8 @@ CREATE TABLE IF NOT EXISTS Kiralamalar (
     AracId INTEGER NOT NULL REFERENCES Araclar(Id),
     BaslangicTarihi DATE NOT NULL CHECK (date(julianday(BaslangicTarihi)) IS BaslangicTarihi),
     BitisTarihi DATE NOT NULL CHECK (date(julianday(BitisTarihi)) IS BitisTarihi),
-    GunlukUcret REAL NOT NULL,
-    ToplamUcret REAL NOT NULL,
+    GunlukUcret REAL NOT NULL CHECK (GunlukUcret > 0),
+    ToplamUcret REAL NOT NULL CHECK (ToplamUcret > 0),
     Durum TEXT NOT NULL DEFAULT 'Beklemede'
         CHECK (Durum IN ('Beklemede', 'Onaylandi', 'Kiralandi', 'IadeEdildi', 'Reddedildi', 'IptalEdildi')),
     TalepTarihi DATE NOT NULL CHECK (date(julianday(TalepTarihi)) IS TalepTarihi),
@@ -54,6 +54,20 @@ CREATE TABLE IF NOT EXISTS TeslimIade (
     UNIQUE (KiralamaId, Tur)
 );
 
+-- Aynı araç aynı anda yalnızca tek bir aktif "Kiralandi" kaydında olabilir.
+CREATE UNIQUE INDEX IF NOT EXISTS UX_Kiralamalar_KiradaArac
+    ON Kiralamalar(AracId) WHERE Durum = 'Kiralandi';
+
+CREATE INDEX IF NOT EXISTS IX_Kiralamalar_AracDurum
+    ON Kiralamalar(AracId, Durum, BaslangicTarihi, BitisTarihi);
+CREATE INDEX IF NOT EXISTS IX_Kiralamalar_Musteri
+    ON Kiralamalar(MusteriId);
+CREATE INDEX IF NOT EXISTS IX_Kiralamalar_DurumBitis
+    ON Kiralamalar(Durum, BitisTarihi);
+CREATE INDEX IF NOT EXISTS IX_TeslimIade_TurTarih
+    ON TeslimIade(Tur, Tarih);
+
 -- Şema sürümü: 2 = DATE tarihleri, rol/durum/tür CHECK kısıtları.
 --              3 = bitiş tarihi başlangıçtan kesin sonra (BitisTarihi > BaslangicTarihi).
-PRAGMA user_version = 3;
+--              4 = kiralama ücret CHECK kısıtları, tekil kirada-araç indeksi ve performans indeksleri.
+PRAGMA user_version = 4;

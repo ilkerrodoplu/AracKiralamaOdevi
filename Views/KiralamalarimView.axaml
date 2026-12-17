@@ -33,15 +33,15 @@
 
                 <TextBlock Text="Henüz kiralama talebiniz bulunmamaktadır."
                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Opacity="0.6" IsVisible="{Binding ListeBosMu}" />
+                           Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding ListeBosMu}" />
             </Grid>
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10">
                 <Button Classes="tehlike" Content="Seçili Talebi İptal Et"
                         Command="{Binding IptalEtCommand}" />
                 <Button Content="Yenile" Command="{Binding YenileCommand}" />
-                <TextBlock Text="Yalnızca &quot;Beklemede&quot; talepler iptal edilebilir."
-                           Opacity="0.7" VerticalAlignment="Center" />
+                <TextBlock Text="Bekleyen talepler ve başlangıç günü gelmemiş onaylı kiralamalar iptal edilebilir."
+                           Opacity="0.7" VerticalAlignment="Center" TextWrapping="Wrap" />
             </StackPanel>
         </Grid>
 

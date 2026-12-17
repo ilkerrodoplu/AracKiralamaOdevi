@@ -16,7 +16,7 @@ public static class EnvOkuyucu
 
         foreach (string hamSatir in File.ReadAllLines(dosyaYolu))
         {
-            string satir = hamSatir.Trim();
+            string satir = hamSatir.TrimStart();
             if (satir.Length == 0 || satir.StartsWith('#'))
                 continue;
 
@@ -25,19 +25,38 @@ public static class EnvOkuyucu
                 continue;
 
             string anahtar = satir.Substring(0, esittir).Trim();
-            string deger = satir.Substring(esittir + 1).Trim();
+            if (anahtar.Length == 0)
+                continue;
 
-            if (deger.Length >= 2 &&
-                ((deger.StartsWith('"') && deger.EndsWith('"')) ||
-                 (deger.StartsWith('\'') && deger.EndsWith('\''))))
-            {
-                deger = deger.Substring(1, deger.Length - 2);
-            }
-
-            if (anahtar.Length > 0)
-                degerler[anahtar] = deger;
+            string hamDeger = satir.Substring(esittir + 1).TrimStart();
+            string deger = DegerCoz(hamDeger);
+            degerler[anahtar] = deger;
         }
 
         return degerler;
+    }
+
+    private static string DegerCoz(string hamDeger)
+    {
+        if (hamDeger.Length == 0)
+            return "";
+
+        // Tırnaklı değerlerde içerideki boşluklar ve '#' korunur.
+        if (hamDeger[0] is '"' or '\'')
+        {
+            char tirnak = hamDeger[0];
+            int bitis = hamDeger.IndexOf(tirnak, 1);
+            if (bitis >= 1)
+                return hamDeger.Substring(1, bitis - 1);
+        }
+
+        // Tırnaksız değerlerde boşluk sonrası başlayan satır içi '#' yorumları atılır.
+        for (int i = 0; i < hamDeger.Length; i++)
+        {
+            if (hamDeger[i] == '#' && i > 0 && char.IsWhiteSpace(hamDeger[i - 1]))
+                return hamDeger.Substring(0, i).TrimEnd();
+        }
+
+        return hamDeger.TrimEnd();
     }
 }

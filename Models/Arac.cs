@@ -2,11 +2,14 @@ using System;
 using System.IO;
 using Avalonia.Media.Imaging;
 using AracKiralama.Data;
+using AracKiralama.Services;
 
 namespace AracKiralama.Models;
 
-public class Arac
+public class Arac : IDisposable
 {
+    public const int MaxGorselBoyutuPiksel = 8000;
+
     public int Id { get; set; }
     public string Plaka { get; set; } = "";
     public string Marka { get; set; } = "";
@@ -25,7 +28,7 @@ public class Arac
 
     public string MarkaModel => $"{Marka} {Model}";
     public string YakitVites => $"{Yakit} / {Vites}";
-    public string UcretMetni => $"{GunlukUcret:N0} ₺";
+    public string UcretMetni => DogrulamaServisi.ParaMetni(GunlukUcret);
     public string KilometreMetni => $"{Kilometre:N0} km";
 
     public string DurumMetni
@@ -69,16 +72,89 @@ public class Arac
     public bool FotografVarMi => Fotograf is not null;
     public bool FotografYokMu => Fotograf is null;
 
-    // Üst dizin (..) veya klasör dışı mutlak yollarla başka dosyaların okunmasını engeller.
-    private static bool UygulamaKlasorundeMi(string yol)
+    public void Dispose()
+    {
+        _fotograf?.Dispose();
+        _fotograf = null;
+        _yuklendi = false;
+    }
+
+    public static bool UzantiGecerliMi(string? yol)
+    {
+        string uzanti = Path.GetExtension(yol ?? "").ToLowerInvariant();
+        return uzanti is ".jpg" or ".jpeg" or ".png" or ".webp";
+    }
+
+    // Veritabanına kaydedilecek fotoğraf yolunun yalnızca izinli göreli klasörlerde olmasını zorlar.
+    public static bool FotografYoluGecerliMi(string? yol)
+    {
+        if (string.IsNullOrWhiteSpace(yol))
+            return true;
+
+        if (Path.IsPathRooted(yol) || !UzantiGecerliMi(yol))
+            return false;
+
+        try
+        {
+            string tam = Path.GetFullPath(Path.Combine(Veritabani.UygulamaKlasoru, yol));
+            return IzinliKlasordeMi(tam);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    // Yalnızca kullanıcı tarafından yüklenen Assets/Fotograflar altındaki dosyaları tanır.
+    public static bool YuklenmisFotografMi(string? yol)
+    {
+        if (string.IsNullOrWhiteSpace(yol) || Path.IsPathRooted(yol))
+            return false;
+
+        try
+        {
+            string yuklemeKok = Path.GetFullPath(Path.Combine(Veritabani.Klasor, "Fotograflar"))
+                .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string tam = Path.GetFullPath(Path.Combine(Veritabani.UygulamaKlasoru, yol));
+            return tam.StartsWith(yuklemeKok, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    // Yalnızca Assets/Araclar ve Assets/Fotograflar klasörlerine izin verir; sembolik bağlantıları da doğrular.
+    private static bool IzinliKlasordeMi(string yol)
     {
         string tam = Path.GetFullPath(yol);
-        foreach (string kok in new[] { Veritabani.UygulamaKlasoru, AppContext.BaseDirectory })
+        if (!KlasorIciMi(tam))
+            return false;
+
+        if (File.Exists(tam))
         {
-            string k = Path.GetFullPath(kok).TrimEnd(Path.DirectorySeparatorChar)
-                       + Path.DirectorySeparatorChar;
-            if (tam.StartsWith(k, StringComparison.OrdinalIgnoreCase))
-                return true;
+            FileSystemInfo? hedef = File.ResolveLinkTarget(tam, returnFinalTarget: true);
+            if (hedef is not null && !KlasorIciMi(Path.GetFullPath(hedef.FullName)))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool KlasorIciMi(string tamYol)
+    {
+        string[] kokler = { Veritabani.UygulamaKlasoru, AppContext.BaseDirectory };
+        string[] altKlasorler = { Path.Combine("Assets", "Araclar"), Path.Combine("Assets", "Fotograflar") };
+
+        foreach (string kok in kokler)
+        {
+            foreach (string alt in altKlasorler)
+            {
+                string izinli = Path.GetFullPath(Path.Combine(kok, alt))
+                    .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (tamYol.StartsWith(izinli, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
         }
         return false;
     }
@@ -87,7 +163,7 @@ public class Arac
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(yol))
+            if (string.IsNullOrWhiteSpace(yol) || !UzantiGecerliMi(yol))
                 return null;
 
             string tamYol = Path.IsPathRooted(yol)
@@ -97,8 +173,19 @@ public class Arac
             if (!File.Exists(tamYol) && !Path.IsPathRooted(yol))
                 tamYol = Path.Combine(AppContext.BaseDirectory, yol);
 
-            if (File.Exists(tamYol) && UygulamaKlasorundeMi(tamYol))
-                return new Bitmap(tamYol);
+            if (!File.Exists(tamYol) || !IzinliKlasordeMi(tamYol))
+                return null;
+
+            var gorsel = new Bitmap(tamYol);
+            if (gorsel.PixelSize.Width <= 0 || gorsel.PixelSize.Height <= 0
+                || gorsel.PixelSize.Width > MaxGorselBoyutuPiksel
+                || gorsel.PixelSize.Height > MaxGorselBoyutuPiksel)
+            {
+                gorsel.Dispose();
+                return null;
+            }
+
+            return gorsel;
         }
         catch (Exception)
         {

@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -14,23 +15,33 @@ public partial class AracFiloView : UserControl
 
     private async void FotografSec_Click(object? sender, RoutedEventArgs e)
     {
-        var pencere = TopLevel.GetTopLevel(this);
-        if (pencere is null || DataContext is not AracFiloViewModel vm)
+        if (DataContext is not AracFiloViewModel vm)
             return;
 
-        var dosyalar = await pencere.StorageProvider.OpenFilePickerAsync(
-            new FilePickerOpenOptions
-            {
-                Title = "Araç fotoğrafı seçin",
-                AllowMultiple = false,
-                FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }
-            });
+        try
+        {
+            var pencere = TopLevel.GetTopLevel(this);
+            if (pencere is null)
+                return;
 
-        if (dosyalar.Count == 0)
-            return;
+            var dosyalar = await pencere.StorageProvider.OpenFilePickerAsync(
+                new FilePickerOpenOptions
+                {
+                    Title = "Araç fotoğrafı seçin",
+                    AllowMultiple = false,
+                    FileTypeFilter = new[] { FilePickerFileTypes.ImageAll }
+                });
 
-        string? yol = dosyalar[0].TryGetLocalPath();
-        if (yol is not null)
-            vm.FotografAta(yol);
+            if (dosyalar.Count == 0)
+                return;
+
+            string? yol = dosyalar[0].TryGetLocalPath();
+            if (yol is not null)
+                vm.FotografAta(yol);
+        }
+        catch (Exception)
+        {
+            vm.Hata = "Dosya seçici açılamadı.";
+        }
     }
 }
