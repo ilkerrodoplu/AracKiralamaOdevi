@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:AracKiralama.Models"
+             x:Class="AracKiralama.Views.RaporlarView">
+
+    <ScrollViewer>
+        <StackPanel Spacing="8" Margin="0,0,16,0">
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <TextBlock Text="Raporlar" FontSize="26" FontWeight="Bold" />
+                <Button Content="Yenile" Command="{Binding YenileCommand}"
+                        VerticalAlignment="Center" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding Hata}" Foreground="#C62828"
+                       TextWrapping="Wrap" />
+
+            <TextBlock Text="Kiralama sayıları ve tamamlanan kiralama geliri"
+                       FontWeight="Bold" Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="140,120,140,140">
+                <TextBlock Grid.Column="0" Text="Dönem" Opacity="0.7" />
+                <TextBlock Grid.Column="1" Text="Talep" Opacity="0.7" />
+                <TextBlock Grid.Column="2" Text="Tamamlanan" Opacity="0.7" />
+                <TextBlock Grid.Column="3" Text="Gelir" Opacity="0.7" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Donemler}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="m:DonemSatiri">
+                        <Grid ColumnDefinitions="140,120,140,140" Margin="0,2">
+                            <TextBlock Grid.Column="0" Text="{Binding Donem}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Talep}" />
+                            <TextBlock Grid.Column="2" Text="{Binding Tamamlanan}" />
+                            <TextBlock Grid.Column="3" Text="{Binding GelirMetni}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="En çok kiralanan araçlar" FontWeight="Bold"
+                       Margin="0,16,0,0" />
+            <TextBlock Text="Henüz onaylı veya tamamlanmış kiralama verisi bulunmamaktadır."
+                       Opacity="0.6" IsVisible="{Binding EnCokAracBosMu}" />
+            <ItemsControl ItemsSource="{Binding EnCokAraclar}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="m:RaporSatiri">
+                        <Grid ColumnDefinitions="260,*,40" Margin="0,2">
+                            <TextBlock Grid.Column="0" Text="{Binding Ad}" />
+                            <ProgressBar Grid.Column="1" Minimum="0"
+                                         Maximum="{Binding Maks}"
+                                         Value="{Binding Sayi}" Margin="8,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Sayi}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="En çok kiralanan kategoriler" FontWeight="Bold"
+                       Margin="0,16,0,0" />
+            <TextBlock Text="Henüz onaylı veya tamamlanmış kiralama verisi bulunmamaktadır."
+                       Opacity="0.6" IsVisible="{Binding EnCokKategoriBosMu}" />
+            <ItemsControl ItemsSource="{Binding EnCokKategoriler}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="m:RaporSatiri">
+                        <Grid ColumnDefinitions="260,*,40" Margin="0,2">
+                            <TextBlock Grid.Column="0" Text="{Binding Ad}" />
+                            <ProgressBar Grid.Column="1" Minimum="0"
+                                         Maximum="{Binding Maks}"
+                                         Value="{Binding Sayi}" Margin="8,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Sayi}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="Geciken iadeler" FontWeight="Bold"
+                       Foreground="#C62828" Margin="0,16,0,0" />
+            <TextBlock Text="Geciken iade bulunmamaktadır."
+                       Opacity="0.6" IsVisible="{Binding GecikenBosMu}" />
+            <ItemsControl ItemsSource="{Binding GecikenIadeler}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="m:Kiralama">
+                        <TextBlock Text="{Binding OzetMetni}" Foreground="#C62828" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

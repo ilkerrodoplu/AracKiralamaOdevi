@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:AracKiralama.Models"
+             x:Class="AracKiralama.Views.GunlukOzetView">
+
+    <ScrollViewer>
+        <StackPanel Spacing="8" Margin="0,0,16,0">
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <TextBlock Text="Günlük Özet" FontSize="26" FontWeight="Bold" />
+                <Button Content="Yenile" Command="{Binding YenileCommand}"
+                        VerticalAlignment="Center" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding Hata}" Foreground="#C62828"
+                       TextWrapping="Wrap" />
+
+            <Grid ColumnDefinitions="*,*,*,*" Margin="0,4,0,8">
+                <Border Grid.Column="0" Classes="kart" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Classes="kpiSayi" Text="{Binding BugunTeslim.Count}" />
+                        <TextBlock Classes="kpiEtiket" Text="Bugün teslim" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="kart" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Classes="kpiSayi" Text="{Binding BugunIade.Count}" />
+                        <TextBlock Classes="kpiEtiket" Text="Bugün iade" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="kart" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Classes="kpiSayi" Text="{Binding TeslimiBekleyen.Count}" />
+                        <TextBlock Classes="kpiEtiket" Text="Teslim bekleyen" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="3" Classes="kart">
+                    <StackPanel>
+                        <TextBlock Classes="kpiSayi" Foreground="#C62828"
+                                   Text="{Binding Geciken.Count}" />
+                        <TextBlock Classes="kpiEtiket" Text="Geciken iade" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TextBlock Text="{Binding BugunTeslimBaslik}" FontWeight="Bold"
+                       Margin="0,8,0,0" />
+            <TextBlock Text="Bugün teslim edilen araç bulunmamaktadır."
+                       Opacity="0.6" IsVisible="{Binding BugunTeslimBosMu}" />
+            <ItemsControl ItemsSource="{Binding BugunTeslim}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="m:Kiralama">
+                        <TextBlock Text="{Binding OzetMetni}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="{Binding BugunIadeBaslik}" FontWeight="Bold"
+                       Margin="0,8,0,0" />
+            <TextBlock Text="Bugün iade edilen araç bulunmamaktadır."
+                       Opacity="0.6" IsVisible="{Binding BugunIadeBosMu}" />
+            <ItemsControl ItemsSource="{Binding BugunIade}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="m:Kiralama">
+                        <TextBlock Text="{Binding OzetMetni}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="{Binding TeslimiBekleyenBaslik}" FontWeight="Bold"
+                       Margin="0,8,0,0" />
+            <TextBlock Text="Teslimi beklenen onaylı kiralama bulunmamaktadır."
+                       Opacity="0.6" IsVisible="{Binding TeslimiBekleyenBosMu}" />
+            <ItemsControl ItemsSource="{Binding TeslimiBekleyen}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="m:Kiralama">
+                        <TextBlock Text="{Binding OzetMetni}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="{Binding GecikenBaslik}" FontWeight="Bold"
+                       Foreground="#C62828" Margin="0,8,0,0" />
+            <TextBlock Text="İadesi geciken araç bulunmamaktadır."
+                       Opacity="0.6" IsVisible="{Binding GecikenBosMu}" />
+            <ItemsControl ItemsSource="{Binding Geciken}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="m:Kiralama">
+                        <TextBlock Text="{Binding OzetMetni}" Foreground="#C62828" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,426 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using AracKiralama.Data;
+using AracKiralama.Models;
+using AracKiralama.Services;
+
+namespace AracKiralama.ViewModels;
+
+// Müşteri ekranı: araç arama, filtreleme, detay, müsaitlik ve kiralama talebi.
+public class AracListeViewModel : ViewModelBase
+{
+    private const string Tumu = "Tümü";
+
+    private List<Arac> _tumu = new();
+
+    public ObservableCollection<Arac> Araclar { get; } = new();
+    public ObservableCollection<string> Markalar { get; } = new();
+    public ObservableCollection<string> Modeller { get; } = new();
+    public ObservableCollection<string> Kategoriler { get; } = new();
+    public ObservableCollection<string> Yakitlar { get; } = new();
+    public ObservableCollection<string> Vitesler { get; } = new();
+
+    public DateTime Bugun => DateTime.Today;
+
+    private string _arama = "";
+    public string Arama
+    {
+        get => _arama;
+        set
+        {
+            if (SetProperty(ref _arama, value))
+                Filtrele();
+        }
+    }
+
+    private string _secilenMarka = Tumu;
+    public string SecilenMarka
+    {
+        get => _secilenMarka;
+        set
+        {
+            if (SetProperty(ref _secilenMarka, value ?? Tumu))
+            {
+                ModelleriGuncelle();
+                Filtrele();
+            }
+        }
+    }
+
+    private string _secilenModel = Tumu;
+    public string SecilenModel
+    {
+        get => _secilenModel;
+        set
+        {
+            if (SetProperty(ref _secilenModel, value ?? Tumu))
+                Filtrele();
+        }
+    }
+
+    private string _secilenKategori = Tumu;
+    public string SecilenKategori
+    {
+        get => _secilenKategori;
+        set
+        {
+            if (SetProperty(ref _secilenKategori, value ?? Tumu))
+                Filtrele();
+        }
+    }
+
+    private string _secilenYakit = Tumu;
+    public string SecilenYakit
+    {
+        get => _secilenYakit;
+        set
+        {
+            if (SetProperty(ref _secilenYakit, value ?? Tumu))
+                Filtrele();
+        }
+    }
+
+    private string _secilenVites = Tumu;
+    public string SecilenVites
+    {
+        get => _secilenVites;
+        set
+        {
+            if (SetProperty(ref _secilenVites, value ?? Tumu))
+                Filtrele();
+        }
+    }
+
+    private string _maksUcret = "";
+    public string MaksUcret
+    {
+        get => _maksUcret;
+        set
+        {
+            if (SetProperty(ref _maksUcret, value))
+                Filtrele();
+        }
+    }
+
+    private string _filtreHata = "";
+    public string FiltreHata
+    {
+        get => _filtreHata;
+        set => SetProperty(ref _filtreHata, value);
+    }
+
+    private string _sonucMetni = "";
+    public string SonucMetni
+    {
+        get => _sonucMetni;
+        set => SetProperty(ref _sonucMetni, value);
+    }
+
+    private Arac? _seciliArac;
+    public Arac? SeciliArac
+    {
+        get => _seciliArac;
+        set
+        {
+            if (SetProperty(ref _seciliArac, value))
+            {
+                OnPropertyChanged(nameof(AracSeciliMi));
+                OnPropertyChanged(nameof(AracSeciliDegilMi));
+                TalepHata = "";
+                TalepBilgi = "";
+                DoluTarihleriGuncelle();
+                Hesapla();
+            }
+        }
+    }
+
+    public bool AracSeciliMi => SeciliArac is not null;
+    public bool AracSeciliDegilMi => SeciliArac is null;
+
+    private string _doluTarihMetni = "";
+    public string DoluTarihMetni
+    {
+        get => _doluTarihMetni;
+        set => SetProperty(ref _doluTarihMetni, value);
+    }
+
+    private DateTime? _baslangic;
+    public DateTime? Baslangic
+    {
+        get => _baslangic;
+        set
+        {
+            if (SetProperty(ref _baslangic, value))
+                Hesapla();
+        }
+    }
+
+    private DateTime? _bitis;
+    public DateTime? Bitis
+    {
+        get => _bitis;
+        set
+        {
+            if (SetProperty(ref _bitis, value))
+                Hesapla();
+        }
+    }
+
+    private string _hesapMetni = "";
+    public string HesapMetni
+    {
+        get => _hesapMetni;
+        set => SetProperty(ref _hesapMetni, value);
+    }
+
+    private string _hesapUyari = "";
+    public string HesapUyari
+    {
+        get => _hesapUyari;
+        set => SetProperty(ref _hesapUyari, value);
+    }
+
+    private string _talepHata = "";
+    public string TalepHata
+    {
+        get => _talepHata;
+        set => SetProperty(ref _talepHata, value);
+    }
+
+    private string _talepBilgi = "";
+    public string TalepBilgi
+    {
+        get => _talepBilgi;
+        set => SetProperty(ref _talepBilgi, value);
+    }
+
+    public ICommand FiltreleriTemizleCommand { get; }
+    public ICommand TalepGonderCommand { get; }
+    public ICommand YenileCommand { get; }
+
+    public AracListeViewModel()
+    {
+        FiltreleriTemizleCommand = new RelayCommand(FiltreleriTemizle);
+        TalepGonderCommand = new RelayCommand(TalepGonder);
+        YenileCommand = new RelayCommand(Yenile);
+
+        Yenile();
+    }
+
+    private void Yenile()
+    {
+        try
+        {
+            int? oncekiId = SeciliArac?.Id;
+
+            _tumu = AracDeposu.KiralanabilirleriListele();
+            var kiradakiler = KiralamaDeposu.KiradaOlanAracIdleri();
+            foreach (var arac in _tumu)
+                arac.KiradaMi = kiradakiler.Contains(arac.Id);
+
+            Doldur(Markalar, _tumu.Select(a => a.Marka));
+            Doldur(Kategoriler, _tumu.Select(a => a.Kategori));
+            Doldur(Yakitlar, _tumu.Select(a => a.Yakit));
+            Doldur(Vitesler, _tumu.Select(a => a.Vites));
+            ModelleriGuncelle();
+
+            FiltreHata = "";
+            Filtrele();
+
+            if (oncekiId is not null)
+                SeciliArac = Araclar.FirstOrDefault(a => a.Id == oncekiId.Value);
+        }
+        catch (SqliteException)
+        {
+            FiltreHata = "Araç listesi veritabanından yüklenemedi.";
+        }
+    }
+
+    private void ModelleriGuncelle()
+    {
+        var kaynak = SecilenMarka == Tumu
+            ? _tumu.Select(a => a.Model)
+            : _tumu.Where(a => a.Marka == SecilenMarka).Select(a => a.Model);
+
+        Doldur(Modeller, kaynak);
+
+        if (!Modeller.Contains(SecilenModel))
+            SecilenModel = Tumu;
+    }
+
+    private static void Doldur(ObservableCollection<string> hedef,
+                               IEnumerable<string> degerler)
+    {
+        hedef.Clear();
+        hedef.Add(Tumu);
+        foreach (var d in degerler.Distinct().OrderBy(x => x))
+            hedef.Add(d);
+    }
+
+    private void Filtrele()
+    {
+        string a = Arama.Trim();
+        bool ucretFiltresiVar = false;
+        decimal maks = 0;
+
+        if (!string.IsNullOrWhiteSpace(MaksUcret))
+        {
+            if (decimal.TryParse(MaksUcret.Trim(), out maks) && maks > 0)
+            {
+                ucretFiltresiVar = true;
+                FiltreHata = "";
+            }
+            else
+            {
+                FiltreHata = "Günlük ücret filtresi pozitif bir sayı olmalıdır.";
+            }
+        }
+        else
+        {
+            FiltreHata = "";
+        }
+
+        var sonuc = _tumu.Where(x =>
+            (a.Length == 0
+                || x.Marka.Contains(a, StringComparison.OrdinalIgnoreCase)
+                || x.Model.Contains(a, StringComparison.OrdinalIgnoreCase)
+                || x.Plaka.Contains(a, StringComparison.OrdinalIgnoreCase))
+            && (SecilenMarka == Tumu || x.Marka == SecilenMarka)
+            && (SecilenModel == Tumu || x.Model == SecilenModel)
+            && (SecilenKategori == Tumu || x.Kategori == SecilenKategori)
+            && (SecilenYakit == Tumu || x.Yakit == SecilenYakit)
+            && (SecilenVites == Tumu || x.Vites == SecilenVites)
+            && (!ucretFiltresiVar || x.GunlukUcret <= maks));
+
+        Araclar.Clear();
+        foreach (var arac in sonuc)
+            Araclar.Add(arac);
+
+        SonucMetni = Araclar.Count == 0
+            ? "Aramaya uygun araç bulunamadı."
+            : $"{Araclar.Count} araç listeleniyor.";
+    }
+
+    private void DoluTarihleriGuncelle()
+    {
+        if (SeciliArac is null)
+        {
+            DoluTarihMetni = "";
+            return;
+        }
+
+        if (SeciliArac.Durum != AracDurumu.Aktif)
+        {
+            DoluTarihMetni = "Bu araç bakımda olduğu için kiralanamaz.";
+            return;
+        }
+
+        try
+        {
+            var dolu = KiralamaDeposu.AracDoluTarihleri(SeciliArac.Id);
+            DoluTarihMetni = dolu.Count == 0
+                ? "Aktif veya onaylı rezervasyon bulunmuyor."
+                : "Dolu tarihler: " + string.Join(", ", dolu);
+        }
+        catch (SqliteException)
+        {
+            DoluTarihMetni = "Müsaitlik bilgisi okunamadı.";
+        }
+    }
+
+    private void Hesapla()
+    {
+        if (SeciliArac is null || Baslangic is null || Bitis is null)
+        {
+            HesapMetni = "";
+            HesapUyari = "";
+            return;
+        }
+
+        if (SeciliArac.Durum != AracDurumu.Aktif)
+        {
+            HesapMetni = "";
+            HesapUyari = "Bakımda veya pasif araçlar kiralanamaz.";
+            return;
+        }
+
+        if (Baslangic.Value.Date < DateTime.Today)
+        {
+            HesapMetni = "";
+            HesapUyari = "Başlangıç tarihi geçmişte olamaz.";
+            return;
+        }
+
+        if (Bitis.Value.Date <= Baslangic.Value.Date)
+        {
+            HesapMetni = "";
+            HesapUyari = "Bitiş tarihi başlangıç tarihinden sonra olmalıdır.";
+            return;
+        }
+
+        try
+        {
+            if (KiralamaDeposu.Cakisiyor(SeciliArac.Id, Baslangic.Value,
+                                         Bitis.Value, 0))
+            {
+                HesapMetni = "";
+                HesapUyari = KiralamaServisi.MusaitDegil;
+                return;
+            }
+        }
+        catch (SqliteException)
+        {
+            HesapMetni = "";
+            HesapUyari = "Müsaitlik kontrolü yapılamadı.";
+            return;
+        }
+
+        int gun = KiralamaServisi.GunSayisiHesapla(Baslangic.Value, Bitis.Value);
+        decimal toplam = KiralamaServisi.ToplamUcretHesapla(
+            Baslangic.Value, Bitis.Value, SeciliArac.GunlukUcret);
+
+        HesapUyari = "";
+        HesapMetni = $"Süre: {gun} gün · Toplam: {toplam:N0} ₺";
+    }
+
+    private void FiltreleriTemizle()
+    {
+        Arama = "";
+        SecilenMarka = Tumu;
+        SecilenModel = Tumu;
+        SecilenKategori = Tumu;
+        SecilenYakit = Tumu;
+        SecilenVites = Tumu;
+        MaksUcret = "";
+    }
+
+    private void TalepGonder()
+    {
+        TalepBilgi = "";
+
+        if (SeciliArac is null)
+        {
+            TalepHata = "Önce listeden bir araç seçin.";
+            return;
+        }
+
+        string? hata = KiralamaServisi.TalepOlustur(SeciliArac, Baslangic, Bitis);
+        if (hata is not null)
+        {
+            TalepHata = hata;
+            return;
+        }
+
+        TalepHata = "";
+        TalepBilgi = "Talebiniz alındı (Beklemede). " +
+                     "Kiralamalarım ekranından takip edebilirsiniz.";
+        Baslangic = null;
+        Bitis = null;
+        DoluTarihleriGuncelle();
+    }
+}

@@ -1,0 +1,66 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AracKiralama.ViewModels"
+             xmlns:views="using:AracKiralama.Views"
+             x:Class="AracKiralama.App"
+             RequestedThemeVariant="Default">
+
+    <Application.DataTemplates>
+        <DataTemplate DataType="vm:GirisViewModel"><views:GirisView /></DataTemplate>
+        <DataTemplate DataType="vm:KayitViewModel"><views:KayitView /></DataTemplate>
+        <DataTemplate DataType="vm:KabukViewModel"><views:KabukView /></DataTemplate>
+        <DataTemplate DataType="vm:AracListeViewModel"><views:AracListeView /></DataTemplate>
+        <DataTemplate DataType="vm:KiralamalarimViewModel"><views:KiralamalarimView /></DataTemplate>
+        <DataTemplate DataType="vm:TaleplerViewModel"><views:TaleplerView /></DataTemplate>
+        <DataTemplate DataType="vm:TeslimIadeViewModel"><views:TeslimIadeView /></DataTemplate>
+        <DataTemplate DataType="vm:GunlukOzetViewModel"><views:GunlukOzetView /></DataTemplate>
+        <DataTemplate DataType="vm:AracFiloViewModel"><views:AracFiloView /></DataTemplate>
+        <DataTemplate DataType="vm:KullanicilarViewModel"><views:KullanicilarView /></DataTemplate>
+        <DataTemplate DataType="vm:RaporlarViewModel"><views:RaporlarView /></DataTemplate>
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <FluentTheme />
+
+        <!-- Ortak stiller -->
+        <Style Selector="Border.kart">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style Selector="TextBlock.kpiSayi">
+            <Setter Property="FontSize" Value="32" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.kpiEtiket">
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Border.avatar">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="CornerRadius" Value="22" />
+            <Setter Property="Background" Value="#1565C0" />
+        </Style>
+        <Style Selector="Border.rozet">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Background" Value="#261565C0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.rozet > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#1565C0" />
+        </Style>
+        <Style Selector="Button.birincil">
+            <Setter Property="Background" Value="#1565C0" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.tehlike">
+            <Setter Property="Background" Value="#C62828" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+    </Application.Styles>
+</Application>

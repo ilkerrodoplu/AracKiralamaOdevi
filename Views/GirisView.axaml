@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AracKiralama.Views.GirisView">
+
+    <StackPanel Width="360" Spacing="10"
+                VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="Araç Kiralama" FontSize="26" FontWeight="Bold" />
+        <TextBlock Text="Hesabınızla giriş yapın." Opacity="0.7" />
+
+        <TextBlock Text="E-posta" Margin="0,12,0,0" />
+        <TextBox Text="{Binding Eposta, Mode=TwoWay}"
+                 PlaceholderText="ornek@eposta.com" />
+
+        <TextBlock Text="Parola" />
+        <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" />
+
+        <TextBlock Text="{Binding Hata}" Foreground="#C62828"
+                   TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
+                   TextWrapping="Wrap" />
+
+        <Button Content="Giriş Yap" Command="{Binding GirisYapCommand}"
+                IsDefault="True" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" />
+        <Button Content="Hesabınız yok mu? Kayıt olun"
+                Command="{Binding KayitaGitCommand}"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" />
+    </StackPanel>
+</UserControl>

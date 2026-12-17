@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AracKiralama.Views.TaleplerView">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
+        <TextBlock Grid.Row="0" Text="Kiralama Talepleri"
+                   FontSize="26" FontWeight="Bold" />
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="Durum filtresi:" VerticalAlignment="Center"
+                       Opacity="0.7" />
+            <ComboBox Width="160" ItemsSource="{Binding DurumFiltreleri}"
+                      SelectedItem="{Binding SecilenDurum, Mode=TwoWay}" />
+            <Button Content="Yenile" Command="{Binding YenileCommand}" />
+        </StackPanel>
+
+        <Grid Grid.Row="2">
+            <TableView ItemsSource="{Binding Kiralamalar}"
+                       SelectedItem="{Binding SeciliKiralama, Mode=TwoWay}">
+                <TableView.Columns>
+                    <TableViewColumn Header="Müşteri" Binding="{Binding MusteriAdSoyad}" />
+                    <TableViewColumn Header="E-posta" Binding="{Binding MusteriEposta}" />
+                    <TableViewColumn Header="Telefon" Binding="{Binding MusteriTelefon}" />
+                    <TableViewColumn Header="Araç" Binding="{Binding AracAdi}" />
+                    <TableViewColumn Header="Plaka" Binding="{Binding Plaka}" />
+                    <TableViewColumn Header="Tarihler" Binding="{Binding TarihAraligi}" />
+                    <TableViewColumn Header="Gün" Binding="{Binding GunSayisi}" />
+                    <TableViewColumn Header="Toplam" Binding="{Binding ToplamMetni}" />
+                    <TableViewColumn Header="Durum" Binding="{Binding DurumMetni}" />
+                </TableView.Columns>
+            </TableView>
+
+            <TextBlock Text="Gösterilecek kiralama talebi bulunmamaktadır."
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Opacity="0.6" IsVisible="{Binding ListeBosMu}" />
+        </Grid>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10">
+            <Button Content="Onayla" Command="{Binding OnaylaCommand}" />
+            <Button Content="Reddet" Command="{Binding ReddetCommand}" />
+            <TextBlock Text="Yalnızca &quot;Beklemede&quot; durumundaki talepler onaylanabilir veya reddedilebilir."
+                       Opacity="0.7" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="4">
+            <TextBlock Text="{Binding Hata}" Foreground="#C62828"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+    </Grid>
+</UserControl>

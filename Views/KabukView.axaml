@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AracKiralama.ViewModels"
+             x:Class="AracKiralama.Views.KabukView">
+
+    <Grid ColumnDefinitions="220,*">
+        <Border Grid.Column="0" Padding="16" Background="#14000000">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Bottom" Content="Çıkış"
+                        Command="{Binding CikisCommand}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" />
+
+                <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,16">
+                    <Border Classes="avatar" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding BasHarf}" Foreground="White"
+                                   FontSize="20" FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="{Binding Kullanici.AdSoyad}"
+                               FontWeight="Bold" TextWrapping="Wrap" />
+                    <Border Classes="rozet">
+                        <TextBlock Text="{Binding RolMetni}" />
+                    </Border>
+                </StackPanel>
+
+                <ListBox ItemsSource="{Binding Menu}"
+                         SelectedItem="{Binding SeciliMenu, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:MenuOgesi">
+                            <TextBlock Text="{Binding Baslik}" Padding="4,6" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Column="1" Margin="24"
+                        Content="{Binding Ekran}" />
+    </Grid>
+</UserControl>

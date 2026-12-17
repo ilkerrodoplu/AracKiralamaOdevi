@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AracKiralama.Views.KullanicilarView">
+
+    <Grid ColumnDefinitions="*,330" ColumnSpacing="20" RowDefinitions="Auto,Auto,*">
+        <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="Kullanıcılar"
+                   FontSize="26" FontWeight="Bold" Margin="0,0,0,8" />
+
+        <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"
+                    Spacing="10" Margin="0,0,0,10">
+            <TextBlock Text="Rol filtresi:" VerticalAlignment="Center" Opacity="0.7" />
+            <ComboBox Width="150" ItemsSource="{Binding RolFiltreleri}"
+                      SelectedItem="{Binding SecilenRolFiltre, Mode=TwoWay}" />
+            <Button Content="Yenile" Command="{Binding YenileCommand}" />
+        </StackPanel>
+
+        <TableView Grid.Row="2" Grid.Column="0" ItemsSource="{Binding Kullanicilar}"
+                   SelectedItem="{Binding SeciliKullanici, Mode=TwoWay}">
+            <TableView.Columns>
+                <TableViewColumn Header="Ad-soyad" Binding="{Binding AdSoyad}" />
+                <TableViewColumn Header="E-posta" Binding="{Binding Eposta}" />
+                <TableViewColumn Header="Telefon" Binding="{Binding Telefon}" />
+                <TableViewColumn Header="Rol" Binding="{Binding RolMetni}" />
+                <TableViewColumn Header="Hesap" Binding="{Binding DurumMetni}" />
+            </TableView.Columns>
+        </TableView>
+
+        <ScrollViewer Grid.Row="1" Grid.RowSpan="2" Grid.Column="1">
+            <StackPanel Spacing="6" Margin="0,0,12,0">
+                <TextBlock Text="Seçili kullanıcı" FontWeight="Bold" />
+                <ComboBox ItemsSource="{Binding Roller}"
+                          SelectedItem="{Binding SecilenRol, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" />
+                <WrapPanel>
+                    <Button Content="Rolü Ata" Command="{Binding RolAtaCommand}"
+                            Margin="0,0,8,6" />
+                    <Button Content="Personeli Kaldır"
+                            Command="{Binding PersonelKaldirCommand}"
+                            Margin="0,0,8,6" />
+                    <Button Content="Aktifleştir"
+                            Command="{Binding PersonelAktiflestirCommand}"
+                            Margin="0,0,0,6" />
+                </WrapPanel>
+
+                <TextBlock Text="Yeni personel ekle" FontWeight="Bold"
+                           Margin="0,12,0,0" />
+                <TextBlock Text="Ad-soyad" FontSize="12" Opacity="0.7" />
+                <TextBox Text="{Binding AdSoyad, Mode=TwoWay}" />
+                <TextBlock Text="E-posta" FontSize="12" Opacity="0.7" />
+                <TextBox Text="{Binding Eposta, Mode=TwoWay}" />
+                <TextBlock Text="Telefon" FontSize="12" Opacity="0.7" />
+                <TextBox Text="{Binding Telefon, Mode=TwoWay}"
+                         PlaceholderText="05XX XXX XX XX" />
+                <TextBlock Text="Parola" FontSize="12" Opacity="0.7" />
+                <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" />
+                <TextBlock Text="En az 8 karakter; 1 büyük harf, 1 küçük harf ve 1 rakam."
+                           FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+                <Button Content="Personel Ekle" Command="{Binding PersonelEkleCommand}"
+                        Margin="0,4,0,0" />
+
+                <TextBlock Text="{Binding Hata}" Foreground="#C62828"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

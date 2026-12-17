@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AracKiralama.Views.TeslimIadeView">
+
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16">
+            <TextBlock Text="Teslim ve İade" FontSize="26" FontWeight="Bold" />
+            <Button Content="Yenile" Command="{Binding YenileCommand}"
+                    VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,340" ColumnSpacing="20">
+            <Grid Grid.Column="0">
+                <TableView ItemsSource="{Binding Kiralamalar}"
+                           SelectedItem="{Binding SeciliKiralama, Mode=TwoWay}">
+                    <TableView.Columns>
+                        <TableViewColumn Header="Müşteri" Binding="{Binding MusteriAdSoyad}" />
+                        <TableViewColumn Header="Araç" Binding="{Binding AracAdi}" />
+                        <TableViewColumn Header="Plaka" Binding="{Binding Plaka}" />
+                        <TableViewColumn Header="Tarihler" Binding="{Binding TarihAraligi}" />
+                        <TableViewColumn Header="Durum" Binding="{Binding DurumMetni}" />
+                    </TableView.Columns>
+                </TableView>
+
+                <TextBlock Text="Teslim veya iade bekleyen kiralama bulunmamaktadır."
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Opacity="0.6" IsVisible="{Binding ListeBosMu}" />
+            </Grid>
+
+            <Border Grid.Column="1" Padding="16" CornerRadius="8" Background="#14000000">
+                <ScrollViewer>
+                    <StackPanel Spacing="8" Margin="0,0,8,0">
+                        <TextBlock Text="Kayıt bilgileri" FontWeight="Bold" />
+
+                        <TextBlock Text="{Binding TeslimBilgisi}"
+                                   FontSize="12" Opacity="0.8" TextWrapping="Wrap"
+                                   IsVisible="{Binding TeslimBilgisiVarMi}" />
+
+                        <TextBlock Text="Kilometre" FontSize="12" Opacity="0.7" />
+                        <TextBox Text="{Binding Kilometre, Mode=TwoWay}" />
+
+                        <TextBlock Text="Hasar notu (varsa)" FontSize="12" Opacity="0.7" />
+                        <TextBox Text="{Binding Hasar, Mode=TwoWay}" AcceptsReturn="True"
+                                 TextWrapping="Wrap" Height="90" />
+
+                        <Button Content="Araç Teslim Et" Command="{Binding TeslimEtCommand}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" />
+                        <Button Content="Araç İade Al" Command="{Binding IadeAlCommand}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" />
+
+                        <TextBlock Text="{Binding Hata}" Foreground="#C62828"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="2" Opacity="0.7" TextWrapping="Wrap"
+                   Text="Onaylanan talepler teslim edilir, kiradaki araçlar iade alınır." />
+    </Grid>
+</UserControl>
