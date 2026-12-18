@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
@@ -18,11 +20,50 @@ namespace AracKiralama.ViewModels;
 // Yönetici: araç ekleme, düzenleme, bakım/pasif durumu, silme ve fotoğraf.
 public class AracFiloViewModel : ViewModelBase, IDisposable
 {
+    private const string Tumu = "Tümü";
+    private List<Arac> _tumu = new();
+
     public ObservableCollection<Arac> Araclar { get; } = new();
 
+    public string[] DurumFiltreleri { get; } = { Tumu, "Aktif", "Bakımda", "Pasif" };
     public string[] Kategoriler => YonetimServisi.Kategoriler;
     public string[] Yakitlar => YonetimServisi.Yakitlar;
     public string[] Vitesler => YonetimServisi.Vitesler;
+
+    private string _arama = "";
+    public string Arama
+    {
+        get => _arama;
+        set
+        {
+            if (SetProperty(ref _arama, value ?? ""))
+                Filtrele();
+        }
+    }
+
+    private string _secilenDurumFiltre = Tumu;
+    public string SecilenDurumFiltre
+    {
+        get => _secilenDurumFiltre;
+        set
+        {
+            if (SetProperty(ref _secilenDurumFiltre, value ?? Tumu))
+                Filtrele();
+        }
+    }
+
+    public int ToplamSayisi => _tumu.Count;
+    public int AktifSayisi => _tumu.Count(a => a.Durum == AracDurumu.Aktif);
+    public int BakimdaSayisi => _tumu.Count(a => a.Durum == AracDurumu.Bakimda);
+    public int PasifSayisi => _tumu.Count(a => a.Durum == AracDurumu.Pasif);
+
+    public string FormModMetni => SeciliArac is null
+        ? "Yeni Araç Ekleme Modu"
+        : $"Düzenleniyor: {SeciliArac.Plaka}";
+
+    public IBrush FormModRenk => SeciliArac is null
+        ? RenkPaleti.Yesil
+        : RenkPaleti.Kehribar;
 
     public DurumSecenegi[] Durumlar { get; } =
     {
@@ -44,6 +85,8 @@ public class AracFiloViewModel : ViewModelBase, IDisposable
             {
                 ((RelayCommand)GuncelleCommand).NotifyCanExecuteChanged();
                 _silCommand.NotifyCanExecuteChanged();
+                OnPropertyChanged(nameof(FormModMetni));
+                OnPropertyChanged(nameof(FormModRenk));
 
                 if (value is not null)
                     SeciliKaydiFormaAktar(value);
@@ -203,9 +246,13 @@ public class AracFiloViewModel : ViewModelBase, IDisposable
 
             SeciliArac = null;
             EskiAraclariTemizle();
-            foreach (var a in yeniListe)
-                Araclar.Add(a);
-            OnPropertyChanged(nameof(ListeBosMu));
+            _tumu = yeniListe;
+            Filtrele();
+
+            OnPropertyChanged(nameof(ToplamSayisi));
+            OnPropertyChanged(nameof(AktifSayisi));
+            OnPropertyChanged(nameof(BakimdaSayisi));
+            OnPropertyChanged(nameof(PasifSayisi));
 
             if (seciliId is not null)
                 SeciliArac = Araclar.FirstOrDefault(a => a.Id == seciliId.Value);
@@ -216,11 +263,27 @@ public class AracFiloViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private void Filtrele()
+    {
+        string[] kelimeler = DogrulamaServisi.AramaMetni(Arama)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        var sonuc = _tumu.Where(a =>
+            kelimeler.All(DogrulamaServisi.AramaMetni($"{a.Plaka} {a.Marka} {a.Model} {a.Kategori}").Contains)
+            && (SecilenDurumFiltre == Tumu || a.DurumMetni == SecilenDurumFiltre));
+
+        Araclar.Clear();
+        foreach (var a in sonuc)
+            Araclar.Add(a);
+        OnPropertyChanged(nameof(ListeBosMu));
+    }
+
     private void EskiAraclariTemizle()
     {
-        foreach (var a in Araclar)
-            a.Dispose();
         Araclar.Clear();
+        foreach (var a in _tumu)
+            a.Dispose();
+        _tumu.Clear();
     }
 
     private void BekleyenYuklemeyiTemizle()

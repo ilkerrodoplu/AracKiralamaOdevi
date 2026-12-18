@@ -72,20 +72,20 @@ public class MainWindowViewModel : ViewModelBase, IDisposable
 
         if (kullanici.Rol == Rol.Musteri)
         {
-            menu.Add(new MenuOgesi("Araçlar", "Araclar"));
-            menu.Add(new MenuOgesi("Kiralamalarım", "Kiralamalarim"));
+            menu.Add(new MenuOgesi("Araçlar", "Araclar", "🚗"));
+            menu.Add(new MenuOgesi("Kiralamalarım", "Kiralamalarim", "📋"));
         }
         else if (kullanici.Rol == Rol.Personel)
         {
-            menu.Add(new MenuOgesi("Talepler", "Talepler"));
-            menu.Add(new MenuOgesi("Teslim ve İade", "TeslimIade"));
-            menu.Add(new MenuOgesi("Günlük Özet", "GunlukOzet"));
+            menu.Add(new MenuOgesi("Talepler", "Talepler", "📥"));
+            menu.Add(new MenuOgesi("Teslim ve İade", "TeslimIade", "🔑"));
+            menu.Add(new MenuOgesi("Günlük Özet", "GunlukOzet", "📊"));
         }
         else
         {
-            menu.Add(new MenuOgesi("Araç Filosu", "AracFilosu"));
-            menu.Add(new MenuOgesi("Kullanıcılar", "Kullanicilar"));
-            menu.Add(new MenuOgesi("Raporlar", "Raporlar"));
+            menu.Add(new MenuOgesi("Araç Filosu", "AracFilosu", "🚘"));
+            menu.Add(new MenuOgesi("Kullanıcılar", "Kullanicilar", "👥"));
+            menu.Add(new MenuOgesi("Raporlar", "Raporlar", "📈"));
         }
 
         Current = new KabukViewModel(kullanici, menu, () => GirisGoster());

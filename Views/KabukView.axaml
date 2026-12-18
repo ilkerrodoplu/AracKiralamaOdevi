@@ -3,46 +3,90 @@
              xmlns:vm="using:AracKiralama.ViewModels"
              x:Class="AracKiralama.Views.KabukView">
 
-    <Grid ColumnDefinitions="220,*">
-        <Border Grid.Column="0" Padding="16" Background="#14000000">
+    <Grid ColumnDefinitions="225,*">
+        <!-- Sol gezinme çubuğu (koyu lacivert marka yan menüsü) -->
+        <Border Grid.Column="0" Background="{StaticResource YanMenuArkaPlanBrush}" Padding="16,18">
             <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Bottom" Content="Çıkış"
-                        Command="{Binding CikisCommand}"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
+                <!-- Alt düğmeler -->
+                <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+                    <Button Classes="yanMenuButon"
+                            Content="❓  Yardım ve Kısayollar"
+                            Command="{Binding YardimCommand}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Kullanım kılavuzu ve klavye kısayolları" />
+                    <Button Classes="yanMenuButon"
+                            Content="↪  Çıkış Yap"
+                            Command="{Binding CikisCommand}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Aktif oturumu kapat" />
+                </StackPanel>
 
-                <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,16">
-                    <Border Classes="avatar" HorizontalAlignment="Left">
-                        <TextBlock Text="{Binding BasHarf}" Foreground="White"
-                                   FontSize="20" FontWeight="Bold"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                    </Border>
-                    <TextBlock Text="{Binding Kullanici.AdSoyad}"
-                               FontWeight="Bold" TextWrapping="Wrap" />
-                    <Border Classes="rozet">
-                        <TextBlock Text="{Binding RolMetni}" />
+                <!-- Marka başlığı ve kullanıcı kartı -->
+                <StackPanel DockPanel.Dock="Top" Spacing="14" Margin="0,0,0,18">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Border Width="38" Height="38" CornerRadius="10"
+                                Background="{StaticResource MarkaBaslikBrush}">
+                            <TextBlock Text="🚗" FontSize="19"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Araç Kiralama" FontSize="16" FontWeight="Bold"
+                                       Foreground="White" />
+                            <TextBlock Text="Yönetim Sistemi" FontSize="11"
+                                       Foreground="#94A3B8" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Background="#18FFFFFF" BorderBrush="#26FFFFFF"
+                            BorderThickness="1" CornerRadius="12" Padding="12">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Border Grid.Column="0" Classes="avatar" Width="42" Height="42"
+                                    CornerRadius="21" Background="{Binding RolRenk}">
+                                <TextBlock Text="{Binding BasHarf}" Foreground="White"
+                                           FontSize="18" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Kullanici.AdSoyad}"
+                                           Foreground="White" FontWeight="SemiBold"
+                                           FontSize="13" TextWrapping="Wrap" />
+                                <Border Classes="kucukRozet" Background="{Binding RolRenk}">
+                                    <TextBlock Text="{Binding RolMetni}" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
                     </Border>
                 </StackPanel>
 
-                <ListBox ItemsSource="{Binding Menu}"
+                <!-- Menü listesi -->
+                <ListBox Classes="yanMenu"
+                         ItemsSource="{Binding Menu}"
                          SelectedItem="{Binding SeciliMenu, Mode=TwoWay}">
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="vm:MenuOgesi">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="{Binding Baslik}" Padding="4,6" />
-                                <Border Classes="rozet" VerticalAlignment="Center"
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <TextBlock Grid.Column="0" Text="{Binding Ikon}" FontSize="15"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Baslik}" FontSize="14"
+                                           FontWeight="Medium" VerticalAlignment="Center" />
+                                <Border Grid.Column="2" Classes="kucukRozet"
+                                        Background="#F59E0B" VerticalAlignment="Center"
                                         IsVisible="{Binding !!Sayi}">
-                                    <TextBlock Text="{Binding Sayi}" />
+                                    <TextBlock Text="{Binding Sayi}" Foreground="#0F172A"
+                                               FontWeight="Bold" />
                                 </Border>
-                            </StackPanel>
+                            </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
             </DockPanel>
         </Border>
 
-        <ContentControl Grid.Column="1" Margin="24"
-                        Content="{Binding Ekran}" />
+        <!-- Ana içerik alanı -->
+        <Border Grid.Column="1" Background="{DynamicResource SayfaArkaPlanBrush}" Padding="20">
+            <ContentControl Content="{Binding Ekran}" />
+        </Border>
     </Grid>
 </UserControl>

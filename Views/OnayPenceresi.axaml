@@ -1,21 +1,38 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="AracKiralama.Views.OnayPenceresi"
-        Width="420" SizeToContent="Height" MinHeight="160" MaxHeight="360"
+        Width="440" SizeToContent="Height" MinHeight="180" MaxHeight="380"
         CanResize="False"
+        Background="{DynamicResource SayfaArkaPlanBrush}"
         WindowStartupLocation="CenterOwner">
 
-    <Grid Margin="20" RowDefinitions="*,Auto" RowSpacing="16">
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
-            <TextBlock Name="txtMesaj"
-                       TextWrapping="Wrap" VerticalAlignment="Center"
-                       FontSize="14" />
-        </ScrollViewer>
+    <Grid RowDefinitions="*,Auto">
+        <Border Grid.Row="0" Margin="18,18,18,12" Classes="kart" Padding="16">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Name="brdIkon" Grid.Column="0" Width="40" Height="40"
+                        CornerRadius="20" Background="#FEE2E2"
+                        VerticalAlignment="Top">
+                    <TextBlock Name="txtIkon" Text="⚠" FontSize="19"
+                               Foreground="#DC2626"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                    <TextBlock Name="txtMesaj"
+                               TextWrapping="Wrap" VerticalAlignment="Center"
+                               FontSize="14" LineHeight="21" />
+                </ScrollViewer>
+            </Grid>
+        </Border>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal"
-                    HorizontalAlignment="Right" Spacing="10">
-            <Button Content="Vazgeç" Click="BtnVazgec_Click" IsCancel="True" />
-            <Button Classes="birincil" Content="Evet, Onayla" Click="BtnOnayla_Click" />
-        </StackPanel>
+        <Border Grid.Row="1" Padding="18,12"
+                Background="{DynamicResource AltSeritBrush}"
+                BorderBrush="{DynamicResource AltSeritKenarlikBrush}"
+                BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                <Button Content="Vazgeç" Click="BtnVazgec_Click" IsCancel="True" />
+                <Button Name="btnOnayla" Classes="tehlike" Content="Evet, Onayla"
+                        Click="BtnOnayla_Click" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using System.Windows.Input;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
 using AracKiralama.Data;
@@ -38,15 +40,48 @@ public class KayitViewModel : ViewModelBase
     public string Sifre
     {
         get => _sifre;
-        set => SetProperty(ref _sifre, value ?? "");
+        set
+        {
+            if (SetProperty(ref _sifre, value ?? ""))
+            {
+                OnPropertyChanged(nameof(UzunlukRenk));
+                OnPropertyChanged(nameof(BuyukHarfRenk));
+                OnPropertyChanged(nameof(KucukHarfRenk));
+                OnPropertyChanged(nameof(RakamRenk));
+                OnPropertyChanged(nameof(ParolaEslesmeMetni));
+                OnPropertyChanged(nameof(ParolaEslesmeRenk));
+            }
+        }
     }
 
     private string _sifreTekrar = "";
     public string SifreTekrar
     {
         get => _sifreTekrar;
-        set => SetProperty(ref _sifreTekrar, value ?? "");
+        set
+        {
+            if (SetProperty(ref _sifreTekrar, value ?? ""))
+            {
+                OnPropertyChanged(nameof(ParolaTekrarGirildiMi));
+                OnPropertyChanged(nameof(ParolaEslesmeMetni));
+                OnPropertyChanged(nameof(ParolaEslesmeRenk));
+            }
+        }
     }
+
+    // Canlı parola kuralı göstergeleri (Nielsen #1 & #5)
+    public IBrush UzunlukRenk => Sifre.Length >= 8 ? RenkPaleti.Yesil : RenkPaleti.Gri;
+    public IBrush BuyukHarfRenk => Sifre.Any(char.IsUpper) ? RenkPaleti.Yesil : RenkPaleti.Gri;
+    public IBrush KucukHarfRenk => Sifre.Any(char.IsLower) ? RenkPaleti.Yesil : RenkPaleti.Gri;
+    public IBrush RakamRenk => Sifre.Any(c => c is >= '0' and <= '9') ? RenkPaleti.Yesil : RenkPaleti.Gri;
+
+    public bool ParolaTekrarGirildiMi => SifreTekrar.Length > 0;
+    public string ParolaEslesmeMetni => Sifre == SifreTekrar
+        ? "✓ Parolalar eşleşiyor"
+        : "✕ Parolalar eşleşmiyor";
+    public IBrush ParolaEslesmeRenk => Sifre == SifreTekrar
+        ? RenkPaleti.Yesil
+        : RenkPaleti.Kirmizi;
 
     private string _hata = "";
     public string Hata

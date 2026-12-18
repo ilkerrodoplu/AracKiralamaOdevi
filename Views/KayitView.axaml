@@ -1,38 +1,92 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="AracKiralama.Views.KayitView">
+             x:Class="AracKiralama.Views.KayitView"
+             Background="{DynamicResource SayfaArkaPlanBrush}">
 
-    <StackPanel Width="380" Spacing="8"
-                VerticalAlignment="Center" HorizontalAlignment="Center">
-        <TextBlock Text="Kayıt Ol" FontSize="26" FontWeight="Bold" />
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding GeriCommand}" />
+    </UserControl.KeyBindings>
 
-        <TextBlock Text="Ad-soyad" Margin="0,8,0,0" />
-        <TextBox Text="{Binding AdSoyad, Mode=TwoWay}"
-                 PlaceholderText="Ad Soyad" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Border Width="450" Classes="kart" Padding="0" ClipToBounds="True"
+                VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
+            <StackPanel>
+                <!-- Renkli üst marka şeridi -->
+                <Border Background="{StaticResource MarkaBaslikBrush}" Padding="26,20">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="Yeni Müşteri Kaydı" FontSize="22" FontWeight="Bold"
+                                   Foreground="White" />
+                        <TextBlock Text="Hemen hesap oluşturun ve araç kiralamaya başlayın"
+                                   FontSize="12" Foreground="#DBEAFE" />
+                    </StackPanel>
+                </Border>
 
-        <TextBlock Text="E-posta" />
-        <TextBox Text="{Binding Eposta, Mode=TwoWay}"
-                 PlaceholderText="ornek@eposta.com" />
+                <StackPanel Margin="26,20,26,24" Spacing="10">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Ad-soyad *" FontSize="12" Opacity="0.75" />
+                        <TextBox Text="{Binding AdSoyad, Mode=TwoWay}"
+                                 PlaceholderText="Ad Soyad" />
+                    </StackPanel>
 
-        <TextBlock Text="Telefon" />
-        <TextBox Text="{Binding Telefon, Mode=TwoWay}"
-                 PlaceholderText="05XX XXX XX XX" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="E-posta *" FontSize="12" Opacity="0.75" />
+                        <TextBox Text="{Binding Eposta, Mode=TwoWay}"
+                                 PlaceholderText="ornek@eposta.com" />
+                    </StackPanel>
 
-        <TextBlock Text="Parola" />
-        <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
-        <TextBlock Text="En az 8 karakter; 1 büyük harf, 1 küçük harf ve 1 rakam içermelidir."
-                   FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Telefon *" FontSize="12" Opacity="0.75" />
+                        <TextBox Text="{Binding Telefon, Mode=TwoWay}"
+                                 PlaceholderText="05XX XXX XX XX" />
+                    </StackPanel>
 
-        <TextBlock Text="Parola (tekrar)" />
-        <TextBox Text="{Binding SifreTekrar, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Parola *" FontSize="12" Opacity="0.75" />
+                        <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●"
+                                 Classes="revealPasswordButton" />
+                        <!-- Canlı parola güçlülük göstergesi (Nielsen #1 & #5) -->
+                        <WrapPanel Margin="0,4,0,0">
+                            <Border Classes="kucukRozet" Background="{Binding UzunlukRenk}" Margin="0,0,6,4">
+                                <TextBlock Text="8+ karakter" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="{Binding BuyukHarfRenk}" Margin="0,0,6,4">
+                                <TextBlock Text="Büyük harf (A-Z)" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="{Binding KucukHarfRenk}" Margin="0,0,6,4">
+                                <TextBlock Text="Küçük harf (a-z)" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="{Binding RakamRenk}" Margin="0,0,0,4">
+                                <TextBlock Text="Rakam (0-9)" />
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
 
-        <TextBlock Text="{Binding Hata}" Foreground="#C62828"
-                   TextWrapping="Wrap" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Parola (tekrar) *" FontSize="12" Opacity="0.75" />
+                        <TextBox Text="{Binding SifreTekrar, Mode=TwoWay}" PasswordChar="●"
+                                 Classes="revealPasswordButton" />
+                        <TextBlock Text="{Binding ParolaEslesmeMetni}"
+                                   Foreground="{Binding ParolaEslesmeRenk}"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   IsVisible="{Binding ParolaTekrarGirildiMi}" />
+                    </StackPanel>
 
-        <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button Classes="birincil" Content="Kayıt Ol" Command="{Binding KayitOlCommand}"
-                    IsDefault="True" />
-            <Button Content="Geri" Command="{Binding GeriCommand}" />
-        </StackPanel>
-    </StackPanel>
+                    <Border Classes="hataKutu"
+                            IsVisible="{Binding Hata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding Hata, StringFormat='⚠ {0}'}" />
+                    </Border>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,6,0,0">
+                        <Button Grid.Column="0" Content="← Girişe Dön"
+                                Command="{Binding GeriCommand}"
+                                ToolTip.Tip="Geri (Esc)" />
+                        <Button Grid.Column="1" Classes="basari" Content="Kayıt Ol"
+                                Command="{Binding KayitOlCommand}"
+                                IsDefault="True" HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
 </UserControl>

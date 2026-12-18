@@ -3,10 +3,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 
 namespace AracKiralama.Views;
 
-// Kritik işlemlerden önce kullanıcıdan onay alan modal pencere (Hafta 6: ShowDialog).
+// Kritik işlemlerden önce kullanıcıdan onay alan modal pencere (Nielsen #5: Hata Önleme).
 public partial class OnayPenceresi : Window
 {
     public OnayPenceresi()
@@ -14,11 +15,19 @@ public partial class OnayPenceresi : Window
         InitializeComponent();
     }
 
-    public OnayPenceresi(string baslik, string mesaj)
+    public OnayPenceresi(string baslik, string mesaj, bool tehlikeli = true) : this()
     {
-        InitializeComponent();
         Title = baslik;
         txtMesaj.Text = mesaj;
+
+        if (!tehlikeli)
+        {
+            btnOnayla.Classes.Remove("tehlike");
+            btnOnayla.Classes.Add("birincil");
+            brdIkon.Background = new SolidColorBrush(Color.Parse("#DBEAFE"));
+            txtIkon.Foreground = new SolidColorBrush(Color.Parse("#2563EB"));
+            txtIkon.Text = "?";
+        }
     }
 
     private void BtnOnayla_Click(object? sender, RoutedEventArgs e)
@@ -31,7 +40,7 @@ public partial class OnayPenceresi : Window
         Close(false);
     }
 
-    public static async Task<bool> SorAsync(string baslik, string mesaj)
+    public static async Task<bool> SorAsync(string baslik, string mesaj, bool tehlikeli = true)
     {
         var lifetime = Application.Current?.ApplicationLifetime
             as IClassicDesktopStyleApplicationLifetime;
@@ -40,7 +49,7 @@ public partial class OnayPenceresi : Window
         if (anaPencere is null)
             return false;
 
-        var pencere = new OnayPenceresi(baslik, mesaj);
+        var pencere = new OnayPenceresi(baslik, mesaj, tehlikeli);
         return await pencere.ShowDialog<bool>(anaPencere);
     }
 }

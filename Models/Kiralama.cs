@@ -1,4 +1,5 @@
 using System;
+using Avalonia.Media;
 using AracKiralama.Services;
 
 namespace AracKiralama.Models;
@@ -72,7 +73,48 @@ public class Kiralama
     public string TarihAraligi =>
         $"{BaslangicTarihi:dd.MM.yyyy} - {BitisTarihi:dd.MM.yyyy}";
 
+    public string GunMetni => $"{GunSayisi} gün";
     public string ToplamMetni => DogrulamaServisi.ParaMetni(ToplamUcret);
+
+    public IBrush DurumRenk =>
+        RenkPaleti.KiralamaDurumRengi(Durum, Gecikmis, OnaySuresiGecmis);
+
+    // 4 aşamalı süreç takip çubuğu (Beklemede → Onaylandı → Kiralandı → İade Edildi)
+    public bool NormalSurecMi =>
+        Durum is not (KiralamaDurumu.Reddedildi or KiralamaDurumu.IptalEdildi);
+
+    public bool KapaliSurecMi => !NormalSurecMi;
+
+    public IBrush Adim1Renk =>
+        Durum == KiralamaDurumu.Beklemede ? RenkPaleti.Kehribar : RenkPaleti.Yesil;
+
+    public IBrush Adim2Renk => Durum switch
+    {
+        KiralamaDurumu.Onaylandi => OnaySuresiGecmis ? RenkPaleti.Turuncu : RenkPaleti.Mavi,
+        KiralamaDurumu.Kiralandi or KiralamaDurumu.IadeEdildi => RenkPaleti.Yesil,
+        _ => RenkPaleti.PasifAdim
+    };
+
+    public IBrush Adim3Renk => Durum switch
+    {
+        KiralamaDurumu.Kiralandi => Gecikmis ? RenkPaleti.Kirmizi : RenkPaleti.Turkuaz,
+        KiralamaDurumu.IadeEdildi => RenkPaleti.Yesil,
+        _ => RenkPaleti.PasifAdim
+    };
+
+    public IBrush Adim4Renk =>
+        Durum == KiralamaDurumu.IadeEdildi ? RenkPaleti.Yesil : RenkPaleti.PasifAdim;
+
+    public IBrush Bag12Renk =>
+        Durum is KiralamaDurumu.Onaylandi or KiralamaDurumu.Kiralandi or KiralamaDurumu.IadeEdildi
+            ? RenkPaleti.Yesil : RenkPaleti.PasifAdim;
+
+    public IBrush Bag23Renk =>
+        Durum is KiralamaDurumu.Kiralandi or KiralamaDurumu.IadeEdildi
+            ? RenkPaleti.Yesil : RenkPaleti.PasifAdim;
+
+    public IBrush Bag34Renk =>
+        Durum == KiralamaDurumu.IadeEdildi ? RenkPaleti.Yesil : RenkPaleti.PasifAdim;
 
     public string OzetMetni =>
         $"{Plaka} · {AracAdi} · {MusteriAdSoyad} · {TarihAraligi}";

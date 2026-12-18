@@ -210,17 +210,36 @@ public class AracListeViewModel : ViewModelBase, IDisposable
         set => SetProperty(ref _talepBilgi, value);
     }
 
+    public int MusaitSayisi => _tumu.Count(a => a.Durum == AracDurumu.Aktif && !a.KiradaMi);
+    public int KiradaSayisi => _tumu.Count(a => a.Durum == AracDurumu.Aktif && a.KiradaMi);
+    public int BakimdaSayisi => _tumu.Count(a => a.Durum == AracDurumu.Bakimda);
+
     public ICommand FiltreleriTemizleCommand { get; }
     public ICommand TalepGonderCommand { get; }
     public ICommand YenileCommand { get; }
+    public ICommand HizliSureSecCommand { get; }
 
     public AracListeViewModel()
     {
         FiltreleriTemizleCommand = new RelayCommand(FiltreleriTemizle);
         TalepGonderCommand = new RelayCommand(TalepGonder);
         YenileCommand = new RelayCommand(Yenile);
+        HizliSureSecCommand = new RelayCommand<string>(HizliSureSec);
 
         Yenile();
+    }
+
+    private void HizliSureSec(string? gunMetni)
+    {
+        if (!int.TryParse(gunMetni, out int gun) || gun <= 0)
+            return;
+
+        DateTime bas = Baslangic is not null && Baslangic.Value.Date >= DateTime.Today
+            ? Baslangic.Value.Date
+            : DateTime.Today;
+
+        Baslangic = bas;
+        Bitis = bas.AddDays(gun);
     }
 
     private void Yenile()
@@ -246,6 +265,10 @@ public class AracListeViewModel : ViewModelBase, IDisposable
             Doldur(Yakitlar, _tumu.Select(a => a.Yakit));
             Doldur(Vitesler, _tumu.Select(a => a.Vites));
             ModelleriGuncelle();
+
+            OnPropertyChanged(nameof(MusaitSayisi));
+            OnPropertyChanged(nameof(KiradaSayisi));
+            OnPropertyChanged(nameof(BakimdaSayisi));
 
             FiltreHata = "";
             Filtrele();

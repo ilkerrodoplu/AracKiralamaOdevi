@@ -1,67 +1,167 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:AracKiralama.Models"
              x:Class="AracKiralama.Views.KullanicilarView">
 
-    <Grid ColumnDefinitions="*,330" ColumnSpacing="20" RowDefinitions="Auto,Auto,*">
-        <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="Kullanıcılar"
-                   FontSize="26" FontWeight="Bold" Margin="0,0,0,8" />
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="F5" Command="{Binding YenileCommand}" />
+    </UserControl.KeyBindings>
 
-        <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal"
-                    Spacing="10" Margin="0,0,0,10">
-            <TextBlock Text="Rol filtresi:" VerticalAlignment="Center" Opacity="0.7" />
-            <ComboBox Width="150" ItemsSource="{Binding RolFiltreleri}"
-                      SelectedItem="{Binding SecilenRolFiltre, Mode=TwoWay}" />
-            <Button Content="Yenile" Command="{Binding YenileCommand}" />
-        </StackPanel>
+    <Grid ColumnDefinitions="*,348" ColumnSpacing="16" RowDefinitions="Auto,*" RowSpacing="12">
+        <!-- Başlık ve rol sayacı rozetleri -->
+        <Grid Grid.Row="0" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Classes="sayfaBaslik" Text="Kullanıcı Yönetimi" />
+                    <Border Classes="kucukRozet" Background="#2563EB" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding MusteriSayisi, StringFormat='{}{0} Müşteri'}" />
+                    </Border>
+                    <Border Classes="kucukRozet" Background="#0D9488" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PersonelSayisi, StringFormat='{}{0} Personel'}" />
+                    </Border>
+                    <Border Classes="kucukRozet" Background="#7C3AED" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding YoneticiSayisi, StringFormat='{}{0} Yönetici'}" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Classes="sayfaAltBaslik"
+                           Text="Müşteri ve personel hesaplarını görüntüleyin, yeni personel ekleyin, rol atayın veya hesapları yönetin." />
+            </StackPanel>
+            <Button Grid.Column="1" Content="↻ Yenile" Command="{Binding YenileCommand}"
+                    ToolTip.Tip="Listeyi yenile (F5)" VerticalAlignment="Center" />
+        </Grid>
 
-        <TableView Grid.Row="2" Grid.Column="0" ItemsSource="{Binding Kullanicilar}"
-                   SelectedItem="{Binding SeciliKullanici, Mode=TwoWay}">
-            <TableView.Columns>
-                <TableViewColumn Header="Ad-soyad" Binding="{Binding AdSoyad}" />
-                <TableViewColumn Header="E-posta" Binding="{Binding Eposta}" />
-                <TableViewColumn Header="Telefon" Binding="{Binding Telefon}" />
-                <TableViewColumn Header="Rol" Binding="{Binding RolMetni}" />
-                <TableViewColumn Header="Hesap" Binding="{Binding DurumMetni}" />
-            </TableView.Columns>
-        </TableView>
+        <!-- Sol: arama, rol filtresi ve görsel kullanıcı tablosu -->
+        <Grid Grid.Row="1" Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="10">
+            <Border Grid.Row="0" Classes="kart" Padding="12,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <TextBox Grid.Column="0" Text="{Binding Arama, Mode=TwoWay}"
+                             PlaceholderText="🔍 Ad-soyad, e-posta veya telefon ara..." />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="Rol:" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                        <ComboBox Width="130" ItemsSource="{Binding RolFiltreleri}"
+                                  SelectedItem="{Binding SecilenRolFiltre, Mode=TwoWay}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-        <ScrollViewer Grid.Row="1" Grid.RowSpan="2" Grid.Column="1">
-            <StackPanel Spacing="6" Margin="0,0,12,0">
-                <TextBlock Text="Seçili kullanıcı" FontWeight="Bold" />
-                <ComboBox ItemsSource="{Binding Roller}"
-                          SelectedItem="{Binding SecilenRol, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch" />
-                <WrapPanel>
-                    <Button Content="Rolü Ata" Command="{Binding RolAtaCommand}"
-                            Margin="0,0,8,6" />
-                    <Button Classes="tehlike" Content="Hesabı Pasifleştir"
-                            Command="{Binding HesapPasiflestirCommand}"
-                            Margin="0,0,8,6" />
-                    <Button Content="Aktifleştir"
-                            Command="{Binding HesapAktiflestirCommand}"
-                            Margin="0,0,0,6" />
-                </WrapPanel>
+            <Border Grid.Row="1" Classes="tabloKart">
+                <TableView Classes="standart" ItemsSource="{Binding Kullanicilar}"
+                           SelectedItem="{Binding SeciliKullanici, Mode=TwoWay}">
+                    <TableView.Columns>
+                        <TableViewColumn Header="Kullanıcı" Width="178">
+                            <TableViewColumn.CellTemplate>
+                                <DataTemplate DataType="m:Kullanici">
+                                    <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                        <Border Width="28" Height="28" CornerRadius="14"
+                                                Background="{Binding RolRenk}">
+                                            <TextBlock Text="{Binding BasHarf}" Foreground="White"
+                                                       FontWeight="Bold" FontSize="12"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="{Binding AdSoyad}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </TableViewColumn.CellTemplate>
+                        </TableViewColumn>
+                        <TableViewColumn Header="E-posta" Width="190" Binding="{Binding Eposta}" />
+                        <TableViewColumn Header="Telefon" Width="122" Binding="{Binding Telefon}" />
+                        <TableViewColumn Header="Rol" Width="88">
+                            <TableViewColumn.CellTemplate>
+                                <DataTemplate DataType="m:Kullanici">
+                                    <Border Classes="kucukRozet" Background="{Binding RolRenk}">
+                                        <TextBlock Text="{Binding RolMetni}" />
+                                    </Border>
+                                </DataTemplate>
+                            </TableViewColumn.CellTemplate>
+                        </TableViewColumn>
+                        <TableViewColumn Header="Hesap" Width="80">
+                            <TableViewColumn.CellTemplate>
+                                <DataTemplate DataType="m:Kullanici">
+                                    <Border Classes="kucukRozet" Background="{Binding DurumRenk}">
+                                        <TextBlock Text="{Binding DurumMetni, StringFormat='● {0}'}" />
+                                    </Border>
+                                </DataTemplate>
+                            </TableViewColumn.CellTemplate>
+                        </TableViewColumn>
+                    </TableView.Columns>
+                </TableView>
+            </Border>
+        </Grid>
 
-                <TextBlock Text="Yeni personel ekle" FontWeight="Bold"
-                           Margin="0,12,0,0" />
-                <TextBlock Text="Ad-soyad" FontSize="12" Opacity="0.7" />
-                <TextBox Text="{Binding AdSoyad, Mode=TwoWay}" />
-                <TextBlock Text="E-posta" FontSize="12" Opacity="0.7" />
-                <TextBox Text="{Binding Eposta, Mode=TwoWay}" />
-                <TextBlock Text="Telefon" FontSize="12" Opacity="0.7" />
-                <TextBox Text="{Binding Telefon, Mode=TwoWay}"
-                         PlaceholderText="05XX XXX XX XX" />
-                <TextBlock Text="Parola" FontSize="12" Opacity="0.7" />
-                <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
-                <TextBlock Text="En az 8 karakter; 1 büyük harf, 1 küçük harf ve 1 rakam."
-                           FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
-                <Button Classes="birincil" Content="Personel Ekle" Command="{Binding PersonelEkleCommand}"
-                        Margin="0,4,0,0" />
+        <!-- Sağ: seçili kullanıcı işlemleri + yeni personel ekleme -->
+        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12" Margin="0,0,6,0">
+                <!-- Seçili kullanıcı kartı -->
+                <Border Classes="kart" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Seçili Kullanıcı İşlemleri" FontSize="15" FontWeight="Bold" />
+                        <Border Classes="yumusakKart" Padding="10,8">
+                            <TextBlock Text="{Binding SeciliKullaniciOzet}" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
 
-                <TextBlock Text="{Binding Hata}" Foreground="#C62828"
-                           TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
-                           TextWrapping="Wrap" />
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Yeni rol seçin" FontSize="11" Opacity="0.72" />
+                            <ComboBox ItemsSource="{Binding Roller}"
+                                      SelectedItem="{Binding SecilenRol, Mode=TwoWay}"
+                                      HorizontalAlignment="Stretch" />
+                        </StackPanel>
+
+                        <WrapPanel>
+                            <Button Classes="birincil" Content="Rolü Ata"
+                                    Command="{Binding RolAtaCommand}" Margin="0,0,8,6" />
+                            <Button Classes="tehlike" Content="Pasifleştir"
+                                    Command="{Binding HesapPasiflestirCommand}" Margin="0,0,8,6" />
+                            <Button Classes="basari" Content="Aktifleştir"
+                                    Command="{Binding HesapAktiflestirCommand}" Margin="0,0,0,6" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Yeni personel ekleme kartı -->
+                <Border Classes="kart" Padding="16">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border Width="4" Height="16" CornerRadius="2" Background="#0D9488" />
+                            <TextBlock Text="Yeni Personel Ekle" FontSize="15" FontWeight="Bold" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Ad-soyad *" FontSize="11" Opacity="0.72" />
+                            <TextBox Text="{Binding AdSoyad, Mode=TwoWay}" PlaceholderText="Ad Soyad" />
+                        </StackPanel>
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="E-posta *" FontSize="11" Opacity="0.72" />
+                            <TextBox Text="{Binding Eposta, Mode=TwoWay}" PlaceholderText="personel@eposta.com" />
+                        </StackPanel>
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Telefon *" FontSize="11" Opacity="0.72" />
+                            <TextBox Text="{Binding Telefon, Mode=TwoWay}" PlaceholderText="05XX XXX XX XX" />
+                        </StackPanel>
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Parola *" FontSize="11" Opacity="0.72" />
+                            <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●"
+                                     Classes="revealPasswordButton" />
+                            <TextBlock Text="En az 8 karakter; 1 büyük harf, 1 küçük harf ve 1 rakam."
+                                       FontSize="11" Opacity="0.68" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Button Classes="basari" Content="+ Personel Ekle"
+                                Command="{Binding PersonelEkleCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="hataKutu"
+                        IsVisible="{Binding Hata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding Hata, StringFormat='⚠ {0}'}" />
+                </Border>
+                <Border Classes="basariKutu"
+                        IsVisible="{Binding Bilgi, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding Bilgi, StringFormat='✓ {0}'}" />
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

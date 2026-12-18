@@ -26,6 +26,14 @@ public class RaporlarViewModel : ViewModelBase
     public bool EnCokKategoriBosMu => EnCokKategoriler.Count == 0;
     public bool GecikenBosMu => GecikenIadeler.Count == 0;
 
+    public string BugunkuGelirMetni => Donemler.Count > 0 ? Donemler[0].GelirMetni : "0 ₺";
+    public int BugunkuTalepSayisi => Donemler.Count > 0 ? Donemler[0].Talep : 0;
+    public string AylikGelirMetni => Donemler.Count > 2 ? Donemler[2].GelirMetni : "0 ₺";
+    public int AylikTamamlananSayisi => Donemler.Count > 2 ? Donemler[2].Tamamlanan : 0;
+    public string ToplamGelirMetni => Donemler.Count > 3 ? Donemler[3].GelirMetni : "0 ₺";
+    public int ToplamTamamlananSayisi => Donemler.Count > 3 ? Donemler[3].Tamamlanan : 0;
+    public int GecikenSayisi => GecikenIadeler.Count;
+
     public ICommand YenileCommand { get; }
 
     public RaporlarViewModel()
@@ -62,6 +70,13 @@ public class RaporlarViewModel : ViewModelBase
             OnPropertyChanged(nameof(EnCokAracBosMu));
             OnPropertyChanged(nameof(EnCokKategoriBosMu));
             OnPropertyChanged(nameof(GecikenBosMu));
+            OnPropertyChanged(nameof(BugunkuGelirMetni));
+            OnPropertyChanged(nameof(BugunkuTalepSayisi));
+            OnPropertyChanged(nameof(AylikGelirMetni));
+            OnPropertyChanged(nameof(AylikTamamlananSayisi));
+            OnPropertyChanged(nameof(ToplamGelirMetni));
+            OnPropertyChanged(nameof(ToplamTamamlananSayisi));
+            OnPropertyChanged(nameof(GecikenSayisi));
         }
         catch (SqliteException)
         {

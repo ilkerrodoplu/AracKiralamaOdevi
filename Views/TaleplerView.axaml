@@ -1,94 +1,208 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:AracKiralama.Models"
              x:Class="AracKiralama.Views.TaleplerView">
 
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Escape" Command="{Binding GeriCommand}" />
+        <KeyBinding Gesture="F5" Command="{Binding YenileCommand}" />
     </UserControl.KeyBindings>
 
-    <Grid RowDefinitions="*,Auto" RowSpacing="10">
+    <Grid RowDefinitions="*,Auto" RowSpacing="12">
 
-        <!-- Liste sayfası: durumlara göre üç tablo -->
+        <!-- Liste sayfası: durumlara göre üç renkli bölüm -->
         <Grid Grid.Row="0" IsVisible="{Binding ListeAcik}"
-              RowDefinitions="Auto,Auto,*,Auto,*,Auto,*" RowSpacing="6">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16">
-                <TextBlock Text="Kiralama Talepleri" FontSize="26" FontWeight="Bold" />
-                <Button Content="Yenile" Command="{Binding YenileCommand}"
-                        VerticalAlignment="Center" />
-                <TextBlock Text="Onaylamak veya reddetmek için bir talebe tıklayın."
-                           Opacity="0.7" VerticalAlignment="Center" />
+              RowDefinitions="Auto,Auto,*,Auto,*,Auto,*" RowSpacing="8">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="3">
+                    <TextBlock Classes="sayfaBaslik" Text="Kiralama Talepleri" />
+                    <TextBlock Classes="sayfaAltBaslik"
+                               Text="Müşteri bilgilerini, çakışma durumlarını incelemek ve onay/red işlemi yapmak için bir satıra tıklayın." />
+                </StackPanel>
+                <Button Grid.Column="1" Content="↻ Yenile" Command="{Binding YenileCommand}"
+                        ToolTip.Tip="Listeyi yenile (F5)" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- 1. Bekleyen Talepler -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                <Border Width="4" Height="16" CornerRadius="2" Background="#D97706" VerticalAlignment="Center" />
+                <TextBlock Text="Bekleyen Talepler" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" />
+                <Border Classes="kucukRozet" Background="#D97706">
+                    <TextBlock Text="{Binding Bekleyenler.Count}" />
+                </Border>
             </StackPanel>
+            <Border Grid.Row="2" Classes="tabloKart">
+                <Grid>
+                    <TableView Classes="standart" ItemsSource="{Binding Bekleyenler}"
+                               SelectedItem="{Binding TiklananKiralama, Mode=TwoWay}">
+                        <TableView.Columns>
+                            <TableViewColumn Header="Müşteri" Width="*" Binding="{Binding MusteriAdSoyad}" />
+                            <TableViewColumn Header="Araç" Width="*" Binding="{Binding AracAdi}" />
+                            <TableViewColumn Header="Plaka" Width="115" Binding="{Binding Plaka}" />
+                            <TableViewColumn Header="Tarihler" Width="180" Binding="{Binding TarihAraligi}" />
+                            <TableViewColumn Header="Süre" Width="78">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Kiralama">
+                                        <Border Classes="etiket"><TextBlock Text="{Binding GunMetni}" /></Border>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+                            <TableViewColumn Header="Toplam" Width="110">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Kiralama">
+                                        <TextBlock Text="{Binding ToplamMetni}" FontWeight="Bold"
+                                                   Foreground="{DynamicResource VurguYaziBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+                        </TableView.Columns>
+                    </TableView>
+                    <TextBlock Text="Bekleyen talep bulunmamaktadır."
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Bekleyenler.Count}" />
+                </Grid>
+            </Border>
 
-            <TextBlock Grid.Row="1" FontWeight="Bold" Margin="0,6,0,0"
-                       Text="{Binding Bekleyenler.Count, StringFormat='Bekleyen Talepler ({0})'}" />
-            <Grid Grid.Row="2">
-                <TableView ItemsSource="{Binding Bekleyenler}"
-                           SelectedItem="{Binding TiklananKiralama, Mode=TwoWay}">
-                    <TableView.Columns>
-                        <TableViewColumn Header="Müşteri" Binding="{Binding MusteriAdSoyad}" />
-                        <TableViewColumn Header="Araç" Binding="{Binding AracAdi}" />
-                        <TableViewColumn Header="Plaka" Binding="{Binding Plaka}" />
-                        <TableViewColumn Header="Tarihler" Binding="{Binding TarihAraligi}" />
-                        <TableViewColumn Header="Gün" Binding="{Binding GunSayisi}" />
-                        <TableViewColumn Header="Toplam" Binding="{Binding ToplamMetni}" />
-                    </TableView.Columns>
-                </TableView>
-                <TextBlock Text="Bekleyen talep bulunmamaktadır."
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Bekleyenler.Count}" />
-            </Grid>
+            <!-- 2. Onaylanan ve Kiradaki -->
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                <Border Width="4" Height="16" CornerRadius="2" Background="#2563EB" VerticalAlignment="Center" />
+                <TextBlock Text="Onaylanan ve Kiradaki" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" />
+                <Border Classes="kucukRozet" Background="#2563EB">
+                    <TextBlock Text="{Binding Aktifler.Count}" />
+                </Border>
+            </StackPanel>
+            <Border Grid.Row="4" Classes="tabloKart">
+                <Grid>
+                    <TableView Classes="standart" ItemsSource="{Binding Aktifler}"
+                               SelectedItem="{Binding TiklananKiralama, Mode=TwoWay}">
+                        <TableView.Columns>
+                            <TableViewColumn Header="Müşteri" Width="*" Binding="{Binding MusteriAdSoyad}" />
+                            <TableViewColumn Header="Araç" Width="*" Binding="{Binding AracAdi}" />
+                            <TableViewColumn Header="Plaka" Width="115" Binding="{Binding Plaka}" />
+                            <TableViewColumn Header="Tarihler" Width="180" Binding="{Binding TarihAraligi}" />
+                            <TableViewColumn Header="Toplam" Width="110">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Kiralama">
+                                        <TextBlock Text="{Binding ToplamMetni}" FontWeight="Bold"
+                                                   Foreground="{DynamicResource VurguYaziBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+                            <TableViewColumn Header="Durum" Width="185">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Kiralama">
+                                        <Border Classes="kucukRozet" Background="{Binding DurumRenk}">
+                                            <TextBlock Text="{Binding DurumMetni, StringFormat='● {0}'}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+                        </TableView.Columns>
+                    </TableView>
+                    <TextBlock Text="Onaylanmış veya kirada kiralama bulunmamaktadır."
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Aktifler.Count}" />
+                </Grid>
+            </Border>
 
-            <TextBlock Grid.Row="3" FontWeight="Bold" Margin="0,6,0,0"
-                       Text="{Binding Aktifler.Count, StringFormat='Onaylanan ve Kiradaki ({0})'}" />
-            <Grid Grid.Row="4">
-                <TableView ItemsSource="{Binding Aktifler}"
-                           SelectedItem="{Binding TiklananKiralama, Mode=TwoWay}">
-                    <TableView.Columns>
-                        <TableViewColumn Header="Müşteri" Binding="{Binding MusteriAdSoyad}" />
-                        <TableViewColumn Header="Araç" Binding="{Binding AracAdi}" />
-                        <TableViewColumn Header="Plaka" Binding="{Binding Plaka}" />
-                        <TableViewColumn Header="Tarihler" Binding="{Binding TarihAraligi}" />
-                        <TableViewColumn Header="Toplam" Binding="{Binding ToplamMetni}" />
-                        <TableViewColumn Header="Durum" Binding="{Binding DurumMetni}" />
-                    </TableView.Columns>
-                </TableView>
-                <TextBlock Text="Onaylanmış veya kirada kiralama bulunmamaktadır."
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Aktifler.Count}" />
-            </Grid>
-
-            <TextBlock Grid.Row="5" FontWeight="Bold" Margin="0,6,0,0"
-                       Text="{Binding Gecmis.Count, StringFormat='Geçmiş: İade, Red, İptal ({0})'}" />
-            <Grid Grid.Row="6">
-                <TableView ItemsSource="{Binding Gecmis}"
-                           SelectedItem="{Binding TiklananKiralama, Mode=TwoWay}">
-                    <TableView.Columns>
-                        <TableViewColumn Header="Müşteri" Binding="{Binding MusteriAdSoyad}" />
-                        <TableViewColumn Header="Araç" Binding="{Binding AracAdi}" />
-                        <TableViewColumn Header="Plaka" Binding="{Binding Plaka}" />
-                        <TableViewColumn Header="Tarihler" Binding="{Binding TarihAraligi}" />
-                        <TableViewColumn Header="Toplam" Binding="{Binding ToplamMetni}" />
-                        <TableViewColumn Header="Durum" Binding="{Binding DurumMetni}" />
-                    </TableView.Columns>
-                </TableView>
-                <TextBlock Text="Geçmiş kayıt bulunmamaktadır."
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Gecmis.Count}" />
-            </Grid>
+            <!-- 3. Geçmiş -->
+            <StackPanel Grid.Row="5" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                <Border Width="4" Height="16" CornerRadius="2" Background="#64748B" VerticalAlignment="Center" />
+                <TextBlock Text="Geçmiş: İade, Red, İptal" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" />
+                <Border Classes="kucukRozet" Background="#64748B">
+                    <TextBlock Text="{Binding Gecmis.Count}" />
+                </Border>
+            </StackPanel>
+            <Border Grid.Row="6" Classes="tabloKart">
+                <Grid>
+                    <TableView Classes="standart" ItemsSource="{Binding Gecmis}"
+                               SelectedItem="{Binding TiklananKiralama, Mode=TwoWay}">
+                        <TableView.Columns>
+                            <TableViewColumn Header="Müşteri" Width="*" Binding="{Binding MusteriAdSoyad}" />
+                            <TableViewColumn Header="Araç" Width="*" Binding="{Binding AracAdi}" />
+                            <TableViewColumn Header="Plaka" Width="115" Binding="{Binding Plaka}" />
+                            <TableViewColumn Header="Tarihler" Width="180" Binding="{Binding TarihAraligi}" />
+                            <TableViewColumn Header="Toplam" Width="110" Binding="{Binding ToplamMetni}" />
+                            <TableViewColumn Header="Durum" Width="165">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Kiralama">
+                                        <Border Classes="kucukRozet" Background="{Binding DurumRenk}">
+                                            <TextBlock Text="{Binding DurumMetni, StringFormat='● {0}'}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+                        </TableView.Columns>
+                    </TableView>
+                    <TextBlock Text="Geçmiş kayıt bulunmamaktadır."
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Opacity="0.6" IsHitTestVisible="False" IsVisible="{Binding !Gecmis.Count}" />
+                </Grid>
+            </Border>
         </Grid>
 
-        <!-- Detay sayfası: seçilen talep, onay ve red -->
+        <!-- Detay sayfası -->
         <ScrollViewer Grid.Row="0" IsVisible="{Binding DetayAcik}">
-            <StackPanel Spacing="8" MaxWidth="560" HorizontalAlignment="Left">
-                <StackPanel Orientation="Horizontal" Spacing="16">
+            <StackPanel Spacing="14" MaxWidth="660" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal" Spacing="14">
                     <Button Name="btnGeri" Content="← Geri" Command="{Binding GeriCommand}"
-                            ToolTip.Tip="Geri (Esc)"
-                            VerticalAlignment="Center" />
-                    <TextBlock Text="Talep Detayı" FontSize="26" FontWeight="Bold" />
+                            ToolTip.Tip="Geri (Esc)" VerticalAlignment="Center" />
+                    <TextBlock Classes="sayfaBaslik" Text="Talep Detayı" VerticalAlignment="Center" />
+                    <Border Classes="kucukRozet" Background="{Binding SeciliKiralama.DurumRenk}"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SeciliKiralama.DurumMetni, StringFormat='● {0}'}" />
+                    </Border>
                 </StackPanel>
 
-                <Border Classes="kart" Margin="0,8,0,0">
-                    <Grid ColumnDefinitions="130,*" RowSpacing="8"
+                <!-- 4 aşamalı süreç çubuğu -->
+                <Border Classes="kart" Padding="18,14"
+                        IsVisible="{Binding SeciliKiralama.NormalSurecMi}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="0" Spacing="4" HorizontalAlignment="Center">
+                            <Border Width="28" Height="28" CornerRadius="14"
+                                    Background="{Binding SeciliKiralama.Adim1Renk}" HorizontalAlignment="Center">
+                                <TextBlock Text="1" Foreground="White" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Beklemede" FontSize="11" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Height="4" CornerRadius="2" Margin="6,0,6,18"
+                                Background="{Binding SeciliKiralama.Bag12Renk}" />
+                        <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Center">
+                            <Border Width="28" Height="28" CornerRadius="14"
+                                    Background="{Binding SeciliKiralama.Adim2Renk}" HorizontalAlignment="Center">
+                                <TextBlock Text="2" Foreground="White" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Onaylandı" FontSize="11" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <Border Grid.Column="3" Height="4" CornerRadius="2" Margin="6,0,6,18"
+                                Background="{Binding SeciliKiralama.Bag23Renk}" />
+                        <StackPanel Grid.Column="4" Spacing="4" HorizontalAlignment="Center">
+                            <Border Width="28" Height="28" CornerRadius="14"
+                                    Background="{Binding SeciliKiralama.Adim3Renk}" HorizontalAlignment="Center">
+                                <TextBlock Text="3" Foreground="White" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Kiralandı" FontSize="11" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <Border Grid.Column="5" Height="4" CornerRadius="2" Margin="6,0,6,18"
+                                Background="{Binding SeciliKiralama.Bag34Renk}" />
+                        <StackPanel Grid.Column="6" Spacing="4" HorizontalAlignment="Center">
+                            <Border Width="28" Height="28" CornerRadius="14"
+                                    Background="{Binding SeciliKiralama.Adim4Renk}" HorizontalAlignment="Center">
+                                <TextBlock Text="✓" Foreground="White" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="İade Edildi" FontSize="11" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Classes="kart" Padding="18">
+                    <Grid ColumnDefinitions="140,*" RowSpacing="9"
                           RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                         <TextBlock Grid.Row="0" Text="Müşteri" Opacity="0.7" />
                         <TextBlock Grid.Row="0" Grid.Column="1" FontWeight="Bold"
@@ -103,48 +217,58 @@
                         <TextBlock Grid.Row="3" Grid.Column="1" FontWeight="Bold"
                                    Text="{Binding SeciliKiralama.AracAdi}" />
                         <TextBlock Grid.Row="4" Text="Plaka" Opacity="0.7" />
-                        <TextBlock Grid.Row="4" Grid.Column="1"
+                        <TextBlock Grid.Row="4" Grid.Column="1" FontWeight="SemiBold"
                                    Text="{Binding SeciliKiralama.Plaka}" />
                         <TextBlock Grid.Row="5" Text="Tarihler" Opacity="0.7" />
                         <TextBlock Grid.Row="5" Grid.Column="1"
                                    Text="{Binding SeciliKiralama.TarihAraligi}" />
                         <TextBlock Grid.Row="6" Text="Süre / Toplam" Opacity="0.7" />
-                        <TextBlock Grid.Row="6" Grid.Column="1" FontWeight="Bold">
+                        <TextBlock Grid.Row="6" Grid.Column="1" FontWeight="Bold"
+                                   Foreground="{DynamicResource VurguYaziBrush}">
                             <Run Text="{Binding SeciliKiralama.GunSayisi}" />
                             <Run Text="gün ·" />
                             <Run Text="{Binding SeciliKiralama.ToplamMetni}" />
                         </TextBlock>
-                        <TextBlock Grid.Row="7" Text="Durum" Opacity="0.7" />
-                        <TextBlock Grid.Row="7" Grid.Column="1"
-                                   Text="{Binding SeciliKiralama.DurumMetni}" />
+                        <TextBlock Grid.Row="7" Text="Durum" Opacity="0.7" VerticalAlignment="Center" />
+                        <Border Grid.Row="7" Grid.Column="1" Classes="kucukRozet"
+                                Background="{Binding SeciliKiralama.DurumRenk}">
+                            <TextBlock Text="{Binding SeciliKiralama.DurumMetni, StringFormat='● {0}'}" />
+                        </Border>
                         <TextBlock Grid.Row="8" Text="Teslim / İade" Opacity="0.7" />
-                        <TextBlock Grid.Row="8" Grid.Column="1" TextWrapping="Wrap"
-                                   Text="{Binding SeciliKiralama.TeslimIadeMetni}" />
+                        <Border Grid.Row="8" Grid.Column="1" Classes="yumusakKart" Padding="10,8">
+                            <TextBlock TextWrapping="Wrap" FontSize="12"
+                                       Text="{Binding SeciliKiralama.TeslimIadeMetni}" />
+                        </Border>
                     </Grid>
                 </Border>
 
-                <TextBlock Text="{Binding CakismaUyarisi}" Foreground="#E65100"
-                           FontWeight="SemiBold" TextWrapping="Wrap"
-                           IsVisible="{Binding CakismaUyarisi, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Border Classes="uyariKutu"
+                        IsVisible="{Binding CakismaUyarisi, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding CakismaUyarisi}" FontWeight="SemiBold" />
+                </Border>
 
-                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
-                    <Button Classes="birincil" Content="Onayla"
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Classes="basari" Content="✓ Onayla"
                             Command="{Binding OnaylaCommand}" />
-                    <Button Classes="tehlike" Content="Reddet"
+                    <Button Classes="tehlike" Content="✕ Reddet"
                             Command="{Binding ReddetCommand}" />
                     <Button Classes="tehlike" Content="Onayı İptal Et"
                             Command="{Binding OnayIptalEtCommand}" />
                 </StackPanel>
                 <TextBlock Text="Bekleyen talepler onaylanabilir veya reddedilebilir; onaylı kiralamalar teslim alınmadan önce iptal edilebilir."
-                           Opacity="0.7" TextWrapping="Wrap" />
+                           FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
             </StackPanel>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="1">
-            <TextBlock Text="{Binding Hata}" Foreground="#C62828"
-                       TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
-                       TextWrapping="Wrap" />
+        <StackPanel Grid.Row="1" Spacing="6">
+            <Border Classes="hataKutu"
+                    IsVisible="{Binding Hata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding Hata, StringFormat='⚠ {0}'}" />
+            </Border>
+            <Border Classes="basariKutu"
+                    IsVisible="{Binding Bilgi, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding Bilgi, StringFormat='✓ {0}'}" />
+            </Border>
         </StackPanel>
     </Grid>
 </UserControl>

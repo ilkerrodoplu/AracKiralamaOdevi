@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using AracKiralama.Data;
 using AracKiralama.Services;
@@ -28,8 +29,17 @@ public class Arac : IDisposable
 
     public string MarkaModel => $"{Marka} {Model}";
     public string YakitVites => $"{Yakit} / {Vites}";
+    public string YilPlakaMetni => $"{ModelYili} · {Plaka}";
+    public string YilYakitVitesMetni => $"{ModelYili} · {Yakit} · {Vites}";
     public string UcretMetni => DogrulamaServisi.ParaMetni(GunlukUcret);
     public string KilometreMetni => $"{Kilometre:N0} km";
+
+    public IBrush KategoriRenk => RenkPaleti.KategoriRengi(Kategori);
+    public IBrush YakitRenk => RenkPaleti.YakitRengi(Yakit);
+    public string YakitIkon => RenkPaleti.YakitIkonu(Yakit);
+    public string YakitEtiket => $"{YakitIkon} {Yakit}";
+    public IBrush DurumRenk => RenkPaleti.AracDurumRengi(Durum);
+    public IBrush MusaitlikRenk => RenkPaleti.MusaitlikRengi(Durum, KiradaMi);
 
     public string DurumMetni
     {
@@ -54,6 +64,8 @@ public class Arac : IDisposable
 
     private Bitmap? _fotograf;
     private bool _yuklendi;
+    private Bitmap? _kucukFotograf;
+    private bool _kucukYuklendi;
 
     // Fotoğraf dosyası yoksa veya açılamıyorsa null döner.
     public Bitmap? Fotograf
@@ -69,14 +81,34 @@ public class Arac : IDisposable
         }
     }
 
+    // Tablo satırları için bellek dostu, küçük boyutlu önizleme görseli.
+    public Bitmap? KucukFotograf
+    {
+        get
+        {
+            if (!_kucukYuklendi)
+            {
+                _kucukYuklendi = true;
+                _kucukFotograf = YukleKucuk(FotografYolu, 180);
+            }
+            return _kucukFotograf;
+        }
+    }
+
     public bool FotografVarMi => Fotograf is not null;
     public bool FotografYokMu => Fotograf is null;
+    public bool KucukFotografVarMi => KucukFotograf is not null;
+    public bool KucukFotografYokMu => KucukFotograf is null;
 
     public void Dispose()
     {
         _fotograf?.Dispose();
         _fotograf = null;
         _yuklendi = false;
+
+        _kucukFotograf?.Dispose();
+        _kucukFotograf = null;
+        _kucukYuklendi = false;
     }
 
     public static bool UzantiGecerliMi(string? yol)
@@ -159,21 +191,48 @@ public class Arac : IDisposable
         return false;
     }
 
+    private static string? IzinliTamYolCoz(string? yol)
+    {
+        if (string.IsNullOrWhiteSpace(yol) || !UzantiGecerliMi(yol))
+            return null;
+
+        string tamYol = Path.IsPathRooted(yol)
+            ? yol
+            : Path.Combine(Veritabani.UygulamaKlasoru, yol);
+
+        if (!File.Exists(tamYol) && !Path.IsPathRooted(yol))
+            tamYol = Path.Combine(AppContext.BaseDirectory, yol);
+
+        if (!File.Exists(tamYol) || !IzinliKlasordeMi(tamYol))
+            return null;
+
+        return tamYol;
+    }
+
+    public static Bitmap? YukleKucuk(string? yol, int genislik = 180)
+    {
+        try
+        {
+            string? tamYol = IzinliTamYolCoz(yol);
+            if (tamYol is null)
+                return null;
+
+            using var akis = File.OpenRead(tamYol);
+            return Bitmap.DecodeToWidth(akis, genislik);
+        }
+        catch (Exception)
+        {
+            // Bozuk görsel dosyası uygulamayı durdurmamalı.
+        }
+        return null;
+    }
+
     public static Bitmap? Yukle(string? yol)
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(yol) || !UzantiGecerliMi(yol))
-                return null;
-
-            string tamYol = Path.IsPathRooted(yol)
-                ? yol
-                : Path.Combine(Veritabani.UygulamaKlasoru, yol);
-
-            if (!File.Exists(tamYol) && !Path.IsPathRooted(yol))
-                tamYol = Path.Combine(AppContext.BaseDirectory, yol);
-
-            if (!File.Exists(tamYol) || !IzinliKlasordeMi(tamYol))
+            string? tamYol = IzinliTamYolCoz(yol);
+            if (tamYol is null)
                 return null;
 
             var gorsel = new Bitmap(tamYol);

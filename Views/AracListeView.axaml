@@ -1,140 +1,362 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:AracKiralama.Models"
              x:Class="AracKiralama.Views.AracListeView">
 
-    <Grid ColumnDefinitions="*,340" ColumnSpacing="20">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="F5" Command="{Binding YenileCommand}" />
+    </UserControl.KeyBindings>
 
-        <!-- Sol: arama, filtreler ve liste -->
-        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="10">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16">
-                <TextBlock Text="Araçlar" FontSize="26" FontWeight="Bold" />
-                <Button Content="Yenile" Command="{Binding YenileCommand}"
-                        VerticalAlignment="Center" />
-            </StackPanel>
+    <Grid ColumnDefinitions="*,345" ColumnSpacing="16">
 
-            <TextBox Grid.Row="1" Text="{Binding Arama, Mode=TwoWay}"
-                     PlaceholderText="Hızlı ara: marka, model veya plaka..." />
+        <!-- Sol: başlık, arama, filtreler ve görsel araç tablosu -->
+        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+            <!-- Başlık ve özet rozetleri -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Classes="sayfaBaslik" Text="Araçlar" />
+                        <Border Classes="kucukRozet" Background="#059669" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding MusaitSayisi, StringFormat='● {0} Müsait'}" />
+                        </Border>
+                        <Border Classes="kucukRozet" Background="#2563EB" VerticalAlignment="Center"
+                                IsVisible="{Binding !!KiradaSayisi}">
+                            <TextBlock Text="{Binding KiradaSayisi, StringFormat='● {0} Kirada'}" />
+                        </Border>
+                        <Border Classes="kucukRozet" Background="#D97706" VerticalAlignment="Center"
+                                IsVisible="{Binding !!BakimdaSayisi}">
+                            <TextBlock Text="{Binding BakimdaSayisi, StringFormat='● {0} Bakımda'}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Classes="sayfaAltBaslik"
+                               Text="Araçları filtreleyin, görsellerini inceleyin ve tarih seçerek kiralama talebi oluşturun." />
+                </StackPanel>
 
-            <WrapPanel Grid.Row="2">
-                <StackPanel Margin="0,0,10,6">
-                    <TextBlock Text="Marka" FontSize="12" Opacity="0.7" />
-                    <ComboBox Width="125" ItemsSource="{Binding Markalar}"
-                              SelectedItem="{Binding SecilenMarka, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,10,6">
-                    <TextBlock Text="Model" FontSize="12" Opacity="0.7" />
-                    <ComboBox Width="125" ItemsSource="{Binding Modeller}"
-                              SelectedItem="{Binding SecilenModel, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,10,6">
-                    <TextBlock Text="Kategori" FontSize="12" Opacity="0.7" />
-                    <ComboBox Width="120" ItemsSource="{Binding Kategoriler}"
-                              SelectedItem="{Binding SecilenKategori, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,10,6">
-                    <TextBlock Text="Yakıt" FontSize="12" Opacity="0.7" />
-                    <ComboBox Width="105" ItemsSource="{Binding Yakitlar}"
-                              SelectedItem="{Binding SecilenYakit, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,10,6">
-                    <TextBlock Text="Vites" FontSize="12" Opacity="0.7" />
-                    <ComboBox Width="105" ItemsSource="{Binding Vitesler}"
-                              SelectedItem="{Binding SecilenVites, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Margin="0,0,10,6">
-                    <TextBlock Text="En çok günlük ücret (₺)" FontSize="12" Opacity="0.7" />
-                    <TextBox Width="140" Text="{Binding MaksUcret, Mode=TwoWay}"
-                             PlaceholderText="Örn: 2000" />
-                </StackPanel>
-                <Button Content="Temizle" VerticalAlignment="Bottom"
-                        Margin="0,0,0,6"
-                        Command="{Binding FiltreleriTemizleCommand}" />
-            </WrapPanel>
+                <Button Grid.Column="1" Content="↻ Yenile" Command="{Binding YenileCommand}"
+                        ToolTip.Tip="Listeyi yenile (F5)" VerticalAlignment="Center" />
+            </Grid>
 
-            <TextBlock Grid.Row="3" Text="{Binding FiltreHata}"
-                       Foreground="#C62828" TextWrapping="Wrap" />
+            <!-- Arama ve filtre kartı -->
+            <Border Grid.Row="1" Classes="kart" Padding="14,12">
+                <StackPanel Spacing="10">
+                    <TextBox Text="{Binding Arama, Mode=TwoWay}"
+                             PlaceholderText="🔍 Hızlı ara: marka, model veya plaka..." />
 
-            <TableView Grid.Row="4" ItemsSource="{Binding Araclar}"
-                       SelectedItem="{Binding SeciliArac, Mode=TwoWay}">
-                <TableView.Columns>
-                    <TableViewColumn Header="Marka" Binding="{Binding Marka}" />
-                    <TableViewColumn Header="Model" Binding="{Binding Model}" />
-                    <TableViewColumn Header="Yıl" Binding="{Binding ModelYili}" />
-                    <TableViewColumn Header="Kategori" Binding="{Binding Kategori}" />
-                    <TableViewColumn Header="Yakıt" Binding="{Binding Yakit}" />
-                    <TableViewColumn Header="Vites" Binding="{Binding Vites}" />
-                    <TableViewColumn Header="Günlük Ücret" Binding="{Binding UcretMetni}" />
-                    <TableViewColumn Header="Müsaitlik" Binding="{Binding MusaitlikMetni}" />
-                </TableView.Columns>
-            </TableView>
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,10,4" Spacing="2">
+                            <TextBlock Text="Marka" FontSize="11" Opacity="0.7" />
+                            <ComboBox Width="118" ItemsSource="{Binding Markalar}"
+                                      SelectedItem="{Binding SecilenMarka, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,4" Spacing="2">
+                            <TextBlock Text="Model" FontSize="11" Opacity="0.7" />
+                            <ComboBox Width="118" ItemsSource="{Binding Modeller}"
+                                      SelectedItem="{Binding SecilenModel, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,4" Spacing="2">
+                            <TextBlock Text="Kategori" FontSize="11" Opacity="0.7" />
+                            <ComboBox Width="114" ItemsSource="{Binding Kategoriler}"
+                                      SelectedItem="{Binding SecilenKategori, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,4" Spacing="2">
+                            <TextBlock Text="Yakıt" FontSize="11" Opacity="0.7" />
+                            <ComboBox Width="102" ItemsSource="{Binding Yakitlar}"
+                                      SelectedItem="{Binding SecilenYakit, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,4" Spacing="2">
+                            <TextBlock Text="Vites" FontSize="11" Opacity="0.7" />
+                            <ComboBox Width="102" ItemsSource="{Binding Vitesler}"
+                                      SelectedItem="{Binding SecilenVites, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,4" Spacing="2">
+                            <TextBlock Text="En çok günlük (₺)" FontSize="11" Opacity="0.7" />
+                            <TextBox Width="120" Text="{Binding MaksUcret, Mode=TwoWay}"
+                                     PlaceholderText="Örn: 2000" />
+                        </StackPanel>
+                        <Button Content="Temizle" VerticalAlignment="Bottom"
+                                Margin="0,0,0,4"
+                                Command="{Binding FiltreleriTemizleCommand}"
+                                ToolTip.Tip="Tüm filtreleri sıfırla" />
+                    </WrapPanel>
 
-            <TextBlock Grid.Row="5" Text="{Binding SonucMetni}" Opacity="0.7" />
+                    <Border Classes="hataKutu"
+                            IsVisible="{Binding FiltreHata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding FiltreHata, StringFormat='⚠ {0}'}" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Görsel sütunlu araçlar tablosu -->
+            <Border Grid.Row="2" Classes="tabloKart">
+                <Grid>
+                    <TableView Classes="gorselli" ItemsSource="{Binding Araclar}"
+                               SelectedItem="{Binding SeciliArac, Mode=TwoWay}">
+                        <TableView.Columns>
+                            <!-- Görsel sütunu (küçük araç fotoğrafı) -->
+                            <TableViewColumn Header="Görsel" Width="84" CanUserResize="False">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Arac">
+                                        <Border Width="70" Height="42" CornerRadius="6"
+                                                ClipToBounds="True" Margin="0,3"
+                                                Background="{DynamicResource GorselYuzeyBrush}"
+                                                BorderBrush="{DynamicResource KartKenarlikBrush}"
+                                                BorderThickness="1">
+                                            <Grid>
+                                                <Image Source="{Binding KucukFotograf}"
+                                                       Stretch="UniformToFill"
+                                                       IsVisible="{Binding KucukFotografVarMi}" />
+                                                <TextBlock Text="🚗" FontSize="16" Opacity="0.5"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           IsVisible="{Binding KucukFotografYokMu}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+
+                            <!-- Araç (Marka Model + Yıl & Plaka) -->
+                            <TableViewColumn Header="Araç" Width="154">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Arac">
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding MarkaModel}"
+                                                       FontWeight="SemiBold" FontSize="13"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding YilPlakaMetni}"
+                                                       FontSize="11" Opacity="0.68"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+
+                            <!-- Renkli kategori rozeti -->
+                            <TableViewColumn Header="Kategori" Width="90">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Arac">
+                                        <Border Classes="kucukRozet"
+                                                Background="{Binding KategoriRenk}">
+                                            <TextBlock Text="{Binding Kategori}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+
+                            <!-- Yakıt & Vites görsel etiketleri (kompakt iki satır) -->
+                            <TableViewColumn Header="Yakıt / Vites" Width="100">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Arac">
+                                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                                            <Border Classes="kucukRozet"
+                                                    Background="{Binding YakitRenk}">
+                                                <TextBlock Text="{Binding YakitEtiket}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Vites}" FontSize="11" Opacity="0.72"
+                                                       Margin="2,0,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+
+                            <!-- Vurgulu günlük ücret sütunu -->
+                            <TableViewColumn Header="Günlük Ücret" Width="106">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Arac">
+                                        <Border CornerRadius="6" Padding="7,3"
+                                                Background="{DynamicResource VurguYuzeyBrush}"
+                                                BorderBrush="{DynamicResource VurguKenarlikBrush}"
+                                                BorderThickness="1"
+                                                HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <TextBlock Foreground="{DynamicResource VurguYaziBrush}"
+                                                       FontWeight="Bold" FontSize="12">
+                                                <Run Text="{Binding UcretMetni}" />
+                                                <Run Text="/gün" FontWeight="Normal" FontSize="10" />
+                                            </TextBlock>
+                                        </Border>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+
+                            <!-- Renkli müsaitlik durumu rozeti -->
+                            <TableViewColumn Header="Müsaitlik" Width="116">
+                                <TableViewColumn.CellTemplate>
+                                    <DataTemplate DataType="m:Arac">
+                                        <Border Classes="kucukRozet"
+                                                Background="{Binding MusaitlikRenk}">
+                                            <TextBlock Text="{Binding MusaitlikMetni, StringFormat='● {0}'}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </TableViewColumn.CellTemplate>
+                            </TableViewColumn>
+                        </TableView.Columns>
+                    </TableView>
+
+                    <TextBlock Text="Aramaya uygun araç bulunamadı."
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Opacity="0.6" IsHitTestVisible="False"
+                               IsVisible="{Binding !Araclar.Count}" />
+                </Grid>
+            </Border>
+
+            <TextBlock Grid.Row="3" Text="{Binding SonucMetni}" FontSize="12" Opacity="0.72" />
         </Grid>
 
-        <!-- Sağ: araç detayı, müsaitlik ve kiralama talebi -->
-        <Border Grid.Column="1" Padding="16" CornerRadius="8" Background="#14000000">
-            <ScrollViewer>
-                <StackPanel Margin="0,0,8,0">
-                    <TextBlock Text="Detay ve kiralama için listeden bir araç seçin."
-                               TextWrapping="Wrap" Opacity="0.7"
-                               IsVisible="{Binding AracSeciliDegilMi}" />
+        <!-- Sağ: araç detayı, görsel özellikler ve kiralama talebi kartı -->
+        <Border Grid.Column="1" Classes="kart" Padding="18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,6,0">
+                    <!-- Araç seçilmediyse yönlendirme kartı -->
+                    <StackPanel Spacing="10" Margin="0,40,0,0"
+                                HorizontalAlignment="Center"
+                                IsVisible="{Binding AracSeciliDegilMi}">
+                        <Border Width="64" Height="64" CornerRadius="32"
+                                Background="{DynamicResource VurguYuzeyBrush}"
+                                HorizontalAlignment="Center">
+                            <TextBlock Text="🚗" FontSize="28"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Araç Seçin" FontSize="17" FontWeight="Bold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Detayları, dolu tarihleri ve ücret hesaplamasını görmek için listeden bir araca tıklayın."
+                                   TextWrapping="Wrap" TextAlignment="Center" Opacity="0.7"
+                                   MaxWidth="260" />
+                    </StackPanel>
 
-                    <StackPanel Spacing="6" IsVisible="{Binding AracSeciliMi}">
-                        <TextBlock Text="{Binding SeciliArac.MarkaModel}"
-                                   FontSize="20" FontWeight="Bold" />
-                        <TextBlock Text="{Binding SeciliArac.Plaka}" Opacity="0.7" />
+                    <!-- Seçili araç detayı -->
+                    <StackPanel Spacing="10" IsVisible="{Binding AracSeciliMi}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{Binding SeciliArac.MarkaModel}"
+                                           FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
+                                <!-- TR Plaka etiketi -->
+                                <Border CornerRadius="5" ClipToBounds="True"
+                                        BorderBrush="{DynamicResource PlakaKenarlikBrush}"
+                                        BorderThickness="1"
+                                        Background="{DynamicResource PlakaArkaPlanBrush}"
+                                        HorizontalAlignment="Left" Margin="0,2,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Background="#1D4ED8" Padding="4,2">
+                                            <TextBlock Text="TR" FontSize="9" FontWeight="Bold"
+                                                       Foreground="White" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Text="{Binding SeciliArac.Plaka}"
+                                                   Padding="7,2" FontSize="12" FontWeight="Bold"
+                                                   Foreground="{DynamicResource PlakaYaziBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <Border Grid.Column="1" Classes="kucukRozet"
+                                    Background="{Binding SeciliArac.MusaitlikRenk}"
+                                    VerticalAlignment="Top">
+                                <TextBlock Text="{Binding SeciliArac.MusaitlikMetni, StringFormat='● {0}'}" />
+                            </Border>
+                        </Grid>
 
-                        <Border Height="150" CornerRadius="6" Background="#12000000"
-                                Padding="4" Margin="0,4,0,4">
+                        <!-- Büyük araç fotoğrafı -->
+                        <Border Height="168" CornerRadius="10" ClipToBounds="True"
+                                Background="{DynamicResource GorselYuzeyBrush}"
+                                BorderBrush="{DynamicResource KartKenarlikBrush}"
+                                BorderThickness="1">
                             <Grid>
                                 <Image Source="{Binding SeciliArac.Fotograf}"
-                                       Stretch="Uniform"
+                                       Stretch="UniformToFill"
                                        IsVisible="{Binding SeciliArac.FotografVarMi}" />
-                                <TextBlock Text="Fotoğraf eklenmemiş"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           Opacity="0.6"
-                                           IsVisible="{Binding SeciliArac.FotografYokMu}" />
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            Spacing="4" IsVisible="{Binding SeciliArac.FotografYokMu}">
+                                    <TextBlock Text="🚗" FontSize="30" HorizontalAlignment="Center" Opacity="0.5" />
+                                    <TextBlock Text="Fotoğraf eklenmemiş" FontSize="12" Opacity="0.6" />
+                                </StackPanel>
                             </Grid>
                         </Border>
 
-                        <TextBlock Text="{Binding SeciliArac.ModelYili,
-                                          StringFormat='Model yılı: {0}'}" />
-                        <TextBlock Text="{Binding SeciliArac.Kategori,
-                                          StringFormat='Kategori: {0}'}" />
-                        <TextBlock Text="{Binding SeciliArac.YakitVites,
-                                          StringFormat='Yakıt / vites: {0}'}" />
-                        <TextBlock Text="{Binding SeciliArac.KilometreMetni,
-                                          StringFormat='Kilometre: {0}'}" />
-                        <TextBlock Text="{Binding SeciliArac.UcretMetni,
-                                          StringFormat='Günlük ücret: {0}'}"
-                                   FontWeight="Bold" />
-                        <TextBlock Text="{Binding SeciliArac.MusaitlikMetni,
-                                          StringFormat='Müsaitlik: {0}'}" />
-                        <TextBlock Text="{Binding DoluTarihMetni}"
-                                   FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
+                        <!-- Özellik rozetleri -->
+                        <WrapPanel>
+                            <Border Classes="kucukRozet" Background="{Binding SeciliArac.KategoriRenk}"
+                                    Margin="0,0,6,6">
+                                <TextBlock Text="{Binding SeciliArac.Kategori}" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="{Binding SeciliArac.YakitRenk}"
+                                    Margin="0,0,6,6">
+                                <TextBlock Text="{Binding SeciliArac.YakitEtiket}" />
+                            </Border>
+                            <Border Classes="etiket" Margin="0,0,6,6">
+                                <TextBlock Text="{Binding SeciliArac.Vites}" />
+                            </Border>
+                            <Border Classes="etiket" Margin="0,0,6,6">
+                                <TextBlock Text="{Binding SeciliArac.ModelYili, StringFormat='Model: {0}'}" />
+                            </Border>
+                            <Border Classes="etiket" Margin="0,0,0,6">
+                                <TextBlock Text="{Binding SeciliArac.KilometreMetni}" />
+                            </Border>
+                        </WrapPanel>
 
-                        <TextBlock Text="Kiralama talebi" FontWeight="Bold"
-                                   Margin="0,10,0,0" />
-                        <TextBlock Text="Başlangıç tarihi" FontSize="12" Opacity="0.7" />
-                        <CalendarDatePicker Name="dpBaslangic" CalendarOpened="Takvim_Acildi"
-                                            SelectedDate="{Binding Baslangic, Mode=TwoWay}"
-                                            DisplayDateStart="{Binding Bugun}"
-                                            HorizontalAlignment="Stretch" />
-                        <TextBlock Text="Bitiş tarihi" FontSize="12" Opacity="0.7" />
-                        <CalendarDatePicker Name="dpBitis" CalendarOpened="Takvim_Acildi"
-                                            SelectedDate="{Binding Bitis, Mode=TwoWay}"
-                                            DisplayDateStart="{Binding Yarin}"
-                                            HorizontalAlignment="Stretch" />
+                        <!-- Günlük ücret vurgu kartı -->
+                        <Border Classes="bilgiKutu" Padding="12,10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="Günlük Kiralama Ücreti"
+                                           FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding SeciliArac.UcretMetni}"
+                                           FontSize="19" FontWeight="Bold" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
 
-                        <TextBlock Text="{Binding HesapMetni}" FontWeight="Bold"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding HesapUyari}" Foreground="#C62828"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding TalepHata}" Foreground="#C62828"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding TalepBilgi}" Foreground="#2E7D32"
-                                   TextWrapping="Wrap" />
+                        <!-- Dolu tarihler kutusu -->
+                        <Border Classes="yumusakKart" Padding="10,8">
+                            <TextBlock Text="{Binding DoluTarihMetni}"
+                                       FontSize="12" Opacity="0.85" TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- Kiralama talebi bölümü -->
+                        <StackPanel Spacing="6" Margin="0,4,0,0">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="Kiralama Talebi" FontWeight="Bold"
+                                           FontSize="14" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                    <Button Classes="hizliChip" Content="+1g"
+                                            Command="{Binding HizliSureSecCommand}" CommandParameter="1"
+                                            ToolTip.Tip="1 günlük hızlı seçim" />
+                                    <Button Classes="hizliChip" Content="+3g"
+                                            Command="{Binding HizliSureSecCommand}" CommandParameter="3"
+                                            ToolTip.Tip="3 günlük hızlı seçim" />
+                                    <Button Classes="hizliChip" Content="+7g"
+                                            Command="{Binding HizliSureSecCommand}" CommandParameter="7"
+                                            ToolTip.Tip="1 haftalık hızlı seçim" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Başlangıç tarihi" FontSize="12" Opacity="0.72" />
+                            <CalendarDatePicker Name="dpBaslangic" CalendarOpened="Takvim_Acildi"
+                                                SelectedDate="{Binding Baslangic, Mode=TwoWay}"
+                                                DisplayDateStart="{Binding Bugun}"
+                                                HorizontalAlignment="Stretch" />
+
+                            <TextBlock Text="Bitiş tarihi" FontSize="12" Opacity="0.72" />
+                            <CalendarDatePicker Name="dpBitis" CalendarOpened="Takvim_Acildi"
+                                                SelectedDate="{Binding Bitis, Mode=TwoWay}"
+                                                DisplayDateStart="{Binding Yarin}"
+                                                HorizontalAlignment="Stretch" />
+                        </StackPanel>
+
+                        <Border Classes="basariKutu"
+                                IsVisible="{Binding HesapMetni, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding HesapMetni}" FontWeight="Bold" FontSize="13" />
+                        </Border>
+
+                        <Border Classes="hataKutu"
+                                IsVisible="{Binding HesapUyari, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding HesapUyari, StringFormat='⚠ {0}'}" />
+                        </Border>
+
+                        <Border Classes="hataKutu"
+                                IsVisible="{Binding TalepHata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding TalepHata, StringFormat='⚠ {0}'}" />
+                        </Border>
+
+                        <Border Classes="basariKutu"
+                                IsVisible="{Binding TalepBilgi, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding TalepBilgi, StringFormat='✓ {0}'}" />
+                        </Border>
 
                         <Button Classes="birincil" Content="Kiralama Talebi Gönder"
                                 Command="{Binding TalepGonderCommand}"

@@ -1,45 +1,74 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="AracKiralama.Views.GirisView">
+             x:Class="AracKiralama.Views.GirisView"
+             Background="{DynamicResource SayfaArkaPlanBrush}">
 
-    <StackPanel Width="360" Spacing="10"
-                VerticalAlignment="Center" HorizontalAlignment="Center">
-        <TextBlock Text="Araç Kiralama" FontSize="26" FontWeight="Bold" />
-        <TextBlock Text="Hesabınızla giriş yapın." Opacity="0.7" />
+    <Border Width="420" Classes="kart" Padding="0" ClipToBounds="True"
+            VerticalAlignment="Center" HorizontalAlignment="Center">
+        <StackPanel>
+            <!-- Renkli üst marka şeridi -->
+            <Border Background="{StaticResource MarkaBaslikBrush}" Padding="28,24">
+                <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="40" Height="40" CornerRadius="10" Background="#28FFFFFF">
+                            <TextBlock Text="🚗" FontSize="20"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Araç Kiralama" FontSize="22" FontWeight="Bold"
+                                       Foreground="White" />
+                            <TextBlock Text="Yönetim ve Rezervasyon Sistemi" FontSize="12"
+                                       Foreground="#DBEAFE" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
 
-        <TextBlock Text="E-posta" Margin="0,12,0,0" />
-        <TextBox Text="{Binding Eposta, Mode=TwoWay}"
-                 PlaceholderText="ornek@eposta.com" />
+            <!-- Giriş formu -->
+            <StackPanel Margin="28,22,28,26" Spacing="10">
+                <TextBlock Text="Hesabınızla giriş yapın" FontSize="15" FontWeight="SemiBold"
+                           Opacity="0.85" Margin="0,0,0,4" />
 
-        <TextBlock Text="Parola" />
-        <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●" Classes="revealPasswordButton" />
+                <StackPanel Spacing="4">
+                    <TextBlock Text="E-posta" FontSize="12" Opacity="0.75" />
+                    <TextBox Text="{Binding Eposta, Mode=TwoWay}"
+                             PlaceholderText="ornek@eposta.com" />
+                </StackPanel>
 
-        <TextBlock Text="{Binding Hata}" Foreground="#C62828"
-                   TextWrapping="Wrap"
-                   IsVisible="{Binding Hata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Parola" FontSize="12" Opacity="0.75" />
+                    <TextBox Text="{Binding Sifre, Mode=TwoWay}" PasswordChar="●"
+                             Classes="revealPasswordButton" />
+                </StackPanel>
 
-        <Border CornerRadius="8" Padding="12,10" Background="#22E65100"
-                BorderBrush="#E65100" BorderThickness="1"
-                IsVisible="{Binding KilitliMi}">
-            <StackPanel Spacing="4">
-                <TextBlock Text="{Binding SayacMetni}" Foreground="#E65100"
-                           FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="Farklı bir e-posta adresi girerek beklemeden deneyebilirsiniz."
-                           FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+                <Border Classes="hataKutu"
+                        IsVisible="{Binding Hata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding Hata, StringFormat='⚠ {0}'}" />
+                </Border>
+
+                <Border Classes="uyariKutu" IsVisible="{Binding KilitliMi}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding SayacMetni}" FontWeight="SemiBold" />
+                        <TextBlock Text="Farklı bir e-posta adresi girerek beklemeden deneyebilirsiniz."
+                                   FontSize="12" Opacity="0.85" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="basariKutu"
+                        IsVisible="{Binding Bilgi, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding Bilgi, StringFormat='✓ {0}'}" />
+                </Border>
+
+                <Button Classes="birincil" Content="{Binding GirisButonMetni}"
+                        Command="{Binding GirisYapCommand}"
+                        IsDefault="True" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" Margin="0,6,0,0" />
+
+                <Button Content="Hesabınız yok mu? Yeni müşteri kaydı oluşturun"
+                        Command="{Binding KayitaGitCommand}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" />
             </StackPanel>
-        </Border>
-
-        <TextBlock Text="{Binding Bilgi}" Foreground="#2E7D32"
-                   TextWrapping="Wrap"
-                   IsVisible="{Binding Bilgi, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-        <Button Classes="birincil" Content="{Binding GirisButonMetni}"
-                Command="{Binding GirisYapCommand}"
-                IsDefault="True" HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center" />
-        <Button Content="Hesabınız yok mu? Kayıt olun"
-                Command="{Binding KayitaGitCommand}"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center" />
-    </StackPanel>
+        </StackPanel>
+    </Border>
 </UserControl>

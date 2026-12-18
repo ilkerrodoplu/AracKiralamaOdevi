@@ -1,0 +1,86 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AracKiralama.Views.YardimPenceresi"
+        Title="Yardım ve Kısayollar"
+        Width="540" SizeToContent="Height" MinHeight="320" MaxHeight="640"
+        CanResize="False"
+        Background="{DynamicResource SayfaArkaPlanBrush}"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Üst başlık şeridi -->
+        <Border Grid.Row="0" Background="{StaticResource MarkaBaslikBrush}" Padding="20,16">
+            <StackPanel Spacing="3">
+                <TextBlock Name="txtBaslik" Text="Hızlı Kullanım Kılavuzu"
+                           FontSize="18" FontWeight="Bold" Foreground="White" />
+                <TextBlock Name="txtAltBaslik" Text="Rolünüze özel adımlar, renk anlamları ve kısayollar"
+                           FontSize="12" Foreground="#E2E8F0" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20,16" Spacing="14">
+                <!-- Role özel rehber -->
+                <Border Classes="kart" Padding="14">
+                    <StackPanel Spacing="6">
+                        <TextBlock Name="txtRolBaslik" FontWeight="Bold" FontSize="14" />
+                        <TextBlock Name="txtRolIcerik" TextWrapping="Wrap" LineHeight="21" Opacity="0.88" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Durum renk rehberi -->
+                <Border Classes="kart" Padding="14">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Durum Renkleri" FontWeight="Bold" FontSize="14" />
+                        <WrapPanel>
+                            <Border Classes="kucukRozet" Background="#059669" Margin="0,0,6,6">
+                                <TextBlock Text="● Müsait / Aktif / İade Edildi" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="#2563EB" Margin="0,0,6,6">
+                                <TextBlock Text="● Onaylandı / Kirada" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="#0891B2" Margin="0,0,6,6">
+                                <TextBlock Text="● Kiralandı (Aktif)" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="#D97706" Margin="0,0,6,6">
+                                <TextBlock Text="● Beklemede / Bakımda" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="#DC2626" Margin="0,0,6,6">
+                                <TextBlock Text="● Gecikmiş / Reddedildi" />
+                            </Border>
+                            <Border Classes="kucukRozet" Background="#64748B" Margin="0,0,6,6">
+                                <TextBlock Text="● Pasif / İptal Edildi" />
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Klavye kısayolları -->
+                <Border Classes="kart" Padding="14">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Klavye Kısayolları" FontWeight="Bold" FontSize="14" />
+                        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="5">
+                            <Border Grid.Row="0" Classes="etiket"><TextBlock Text="F5" /></Border>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Aktif ekran verilerini yeniler" VerticalAlignment="Center" />
+
+                            <Border Grid.Row="1" Classes="etiket"><TextBlock Text="Esc" /></Border>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Detay ekranlarından geri döner veya pencereyi kapatır" VerticalAlignment="Center" />
+
+                            <Border Grid.Row="2" Classes="etiket"><TextBlock Text="Enter" /></Border>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="Giriş ve kayıt formlarını onaylar" VerticalAlignment="Center" />
+
+                            <Border Grid.Row="3" Classes="etiket"><TextBlock Text="Çift Tık" /></Border>
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="Kiralamalarım tablosunda süreç detayını açar" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Padding="20,12" Background="{DynamicResource AltSeritBrush}"
+                BorderBrush="{DynamicResource AltSeritKenarlikBrush}" BorderThickness="0,1,0,0">
+            <Button Classes="birincil" Content="Anladım" Click="BtnKapat_Click"
+                    IsCancel="True" IsDefault="True" HorizontalAlignment="Right" />
+        </Border>
+    </Grid>
+</Window>

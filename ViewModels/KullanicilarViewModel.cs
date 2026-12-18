@@ -32,6 +32,17 @@ public class KullanicilarViewModel : ViewModelBase
         new(Rol.Yonetici, "Yönetici")
     };
 
+    private string _arama = "";
+    public string Arama
+    {
+        get => _arama;
+        set
+        {
+            if (SetProperty(ref _arama, value ?? ""))
+                Filtrele();
+        }
+    }
+
     private string _secilenRolFiltre = Tumu;
     public string SecilenRolFiltre
     {
@@ -42,6 +53,15 @@ public class KullanicilarViewModel : ViewModelBase
                 Filtrele();
         }
     }
+
+    public int ToplamSayisi => _tumu.Count;
+    public int MusteriSayisi => _tumu.Count(k => k.Rol == Rol.Musteri);
+    public int PersonelSayisi => _tumu.Count(k => k.Rol == Rol.Personel);
+    public int YoneticiSayisi => _tumu.Count(k => k.Rol == Rol.Yonetici);
+
+    public string SeciliKullaniciOzet => SeciliKullanici is null
+        ? "Rol atamak veya durum değiştirmek için listeden bir kullanıcı seçin."
+        : $"{SeciliKullanici.AdSoyad} · {SeciliKullanici.RolMetni} ({SeciliKullanici.DurumMetni})";
 
     private Kullanici? _seciliKullanici;
     public Kullanici? SeciliKullanici
@@ -60,6 +80,7 @@ public class KullanicilarViewModel : ViewModelBase
                 _rolAtaCommand.NotifyCanExecuteChanged();
                 _hesapPasiflestirCommand.NotifyCanExecuteChanged();
                 ((RelayCommand)HesapAktiflestirCommand).NotifyCanExecuteChanged();
+                OnPropertyChanged(nameof(SeciliKullaniciOzet));
             }
         }
     }
@@ -142,6 +163,10 @@ public class KullanicilarViewModel : ViewModelBase
             Hata = "";
             int? seciliId = SeciliKullanici?.Id;
             _tumu = KullaniciDeposu.Listele();
+            OnPropertyChanged(nameof(ToplamSayisi));
+            OnPropertyChanged(nameof(MusteriSayisi));
+            OnPropertyChanged(nameof(PersonelSayisi));
+            OnPropertyChanged(nameof(YoneticiSayisi));
             Filtrele();
             if (seciliId is not null)
                 SeciliKullanici = Kullanicilar.FirstOrDefault(k => k.Id == seciliId.Value);
@@ -154,9 +179,13 @@ public class KullanicilarViewModel : ViewModelBase
 
     private void Filtrele()
     {
+        string[] kelimeler = DogrulamaServisi.AramaMetni(Arama)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
         Kullanicilar.Clear();
         var sonuc = _tumu.Where(k =>
-            SecilenRolFiltre == Tumu || k.RolMetni == SecilenRolFiltre);
+            (SecilenRolFiltre == Tumu || k.RolMetni == SecilenRolFiltre)
+            && kelimeler.All(DogrulamaServisi.AramaMetni($"{k.AdSoyad} {k.Eposta} {k.Telefon}").Contains));
 
         foreach (var k in sonuc)
             Kullanicilar.Add(k);

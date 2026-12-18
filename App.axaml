@@ -5,6 +5,83 @@
              x:Class="AracKiralama.App"
              RequestedThemeVariant="Default">
 
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="SayfaArkaPlanBrush" Color="#F1F5F9" />
+                    <SolidColorBrush x:Key="KartArkaPlanBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="KartKenarlikBrush" Color="#E2E8F0" />
+                    <SolidColorBrush x:Key="YumusakYuzeyBrush" Color="#F8FAFC" />
+                    <SolidColorBrush x:Key="VurguYuzeyBrush" Color="#EFF6FF" />
+                    <SolidColorBrush x:Key="VurguKenarlikBrush" Color="#BFDBFE" />
+                    <SolidColorBrush x:Key="VurguYaziBrush" Color="#1D4ED8" />
+                    <SolidColorBrush x:Key="AltSeritBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AltSeritKenarlikBrush" Color="#E2E8F0" />
+                    <SolidColorBrush x:Key="HataArkaPlanBrush" Color="#FEF2F2" />
+                    <SolidColorBrush x:Key="HataKenarlikBrush" Color="#FECACA" />
+                    <SolidColorBrush x:Key="HataYaziBrush" Color="#B91C1C" />
+                    <SolidColorBrush x:Key="BasariArkaPlanBrush" Color="#ECFDF5" />
+                    <SolidColorBrush x:Key="BasariKenarlikBrush" Color="#A7F3D0" />
+                    <SolidColorBrush x:Key="BasariYaziBrush" Color="#047857" />
+                    <SolidColorBrush x:Key="UyariArkaPlanBrush" Color="#FFFBEB" />
+                    <SolidColorBrush x:Key="UyariKenarlikBrush" Color="#FDE68A" />
+                    <SolidColorBrush x:Key="UyariYaziBrush" Color="#B45309" />
+                    <SolidColorBrush x:Key="PlakaArkaPlanBrush" Color="#F8FAFC" />
+                    <SolidColorBrush x:Key="PlakaKenarlikBrush" Color="#94A3B8" />
+                    <SolidColorBrush x:Key="PlakaYaziBrush" Color="#0F172A" />
+                    <SolidColorBrush x:Key="GorselYuzeyBrush" Color="#E2E8F0" />
+                    <SolidColorBrush x:Key="EtiketYuzeyBrush" Color="#E2E8F0" />
+                    <SolidColorBrush x:Key="EtiketYaziBrush" Color="#334155" />
+                    <SolidColorBrush x:Key="TabloBaslikBrush" Color="#F8FAFC" />
+                    <SolidColorBrush x:Key="SatirHoverBrush" Color="#F1F5F9" />
+                    <SolidColorBrush x:Key="SatirSeciliBrush" Color="#DBEAFE" />
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SayfaArkaPlanBrush" Color="#0B1120" />
+                    <SolidColorBrush x:Key="KartArkaPlanBrush" Color="#151E32" />
+                    <SolidColorBrush x:Key="KartKenarlikBrush" Color="#26334D" />
+                    <SolidColorBrush x:Key="YumusakYuzeyBrush" Color="#1C2740" />
+                    <SolidColorBrush x:Key="VurguYuzeyBrush" Color="#172554" />
+                    <SolidColorBrush x:Key="VurguKenarlikBrush" Color="#1E40AF" />
+                    <SolidColorBrush x:Key="VurguYaziBrush" Color="#93C5FD" />
+                    <SolidColorBrush x:Key="AltSeritBrush" Color="#111827" />
+                    <SolidColorBrush x:Key="AltSeritKenarlikBrush" Color="#1F2937" />
+                    <SolidColorBrush x:Key="HataArkaPlanBrush" Color="#3B1116" />
+                    <SolidColorBrush x:Key="HataKenarlikBrush" Color="#7F1D1D" />
+                    <SolidColorBrush x:Key="HataYaziBrush" Color="#FCA5A5" />
+                    <SolidColorBrush x:Key="BasariArkaPlanBrush" Color="#063326" />
+                    <SolidColorBrush x:Key="BasariKenarlikBrush" Color="#065F46" />
+                    <SolidColorBrush x:Key="BasariYaziBrush" Color="#6EE7B7" />
+                    <SolidColorBrush x:Key="UyariArkaPlanBrush" Color="#3B2306" />
+                    <SolidColorBrush x:Key="UyariKenarlikBrush" Color="#92400E" />
+                    <SolidColorBrush x:Key="UyariYaziBrush" Color="#FCD34D" />
+                    <SolidColorBrush x:Key="PlakaArkaPlanBrush" Color="#1E293B" />
+                    <SolidColorBrush x:Key="PlakaKenarlikBrush" Color="#475569" />
+                    <SolidColorBrush x:Key="PlakaYaziBrush" Color="#F1F5F9" />
+                    <SolidColorBrush x:Key="GorselYuzeyBrush" Color="#1E293B" />
+                    <SolidColorBrush x:Key="EtiketYuzeyBrush" Color="#26334D" />
+                    <SolidColorBrush x:Key="EtiketYaziBrush" Color="#CBD5E1" />
+                    <SolidColorBrush x:Key="TabloBaslikBrush" Color="#1A253D" />
+                    <SolidColorBrush x:Key="SatirHoverBrush" Color="#1E2B45" />
+                    <SolidColorBrush x:Key="SatirSeciliBrush" Color="#1E3A5F" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <LinearGradientBrush x:Key="YanMenuArkaPlanBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#1E293B" Offset="0" />
+                <GradientStop Color="#0F172A" Offset="1" />
+            </LinearGradientBrush>
+
+            <LinearGradientBrush x:Key="MarkaBaslikBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#1D4ED8" Offset="0" />
+                <GradientStop Color="#4F46E5" Offset="0.6" />
+                <GradientStop Color="#0891B2" Offset="1" />
+            </LinearGradientBrush>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.DataTemplates>
         <DataTemplate DataType="vm:GirisViewModel"><views:GirisView /></DataTemplate>
         <DataTemplate DataType="vm:KayitViewModel"><views:KayitView /></DataTemplate>
@@ -22,62 +99,273 @@
     <Application.Styles>
         <FluentTheme />
 
-        <!-- Ortak stiller -->
+        <!-- Kart ve yüzey stilleri -->
         <Style Selector="Border.kart">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Background" Value="{DynamicResource KartArkaPlanBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource KartKenarlikBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Padding" Value="16" />
         </Style>
+
+        <Style Selector="Border.tabloKart">
+            <Setter Property="Background" Value="{DynamicResource KartArkaPlanBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource KartKenarlikBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+
+        <Style Selector="Border.yumusakKart">
+            <Setter Property="Background" Value="{DynamicResource YumusakYuzeyBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource KartKenarlikBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="12" />
+        </Style>
+
+        <!-- Bildirim şeritleri (Nielsen #1 & #9) -->
+        <Style Selector="Border.uyariKutu">
+            <Setter Property="Background" Value="{DynamicResource UyariArkaPlanBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource UyariKenarlikBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,9" />
+        </Style>
+        <Style Selector="Border.uyariKutu TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource UyariYaziBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style Selector="Border.hataKutu">
+            <Setter Property="Background" Value="{DynamicResource HataArkaPlanBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HataKenarlikBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,9" />
+        </Style>
+        <Style Selector="Border.hataKutu TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource HataYaziBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style Selector="Border.basariKutu">
+            <Setter Property="Background" Value="{DynamicResource BasariArkaPlanBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BasariKenarlikBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,9" />
+        </Style>
+        <Style Selector="Border.basariKutu TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource BasariYaziBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style Selector="Border.bilgiKutu">
+            <Setter Property="Background" Value="{DynamicResource VurguYuzeyBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VurguKenarlikBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,9" />
+        </Style>
+        <Style Selector="Border.bilgiKutu TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource VurguYaziBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!-- KPI tipografi -->
+        <Style Selector="TextBlock.sayfaBaslik">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.sayfaAltBaslik">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Opacity" Value="0.72" />
+        </Style>
         <Style Selector="TextBlock.kpiSayi">
-            <Setter Property="FontSize" Value="32" />
+            <Setter Property="FontSize" Value="30" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
         <Style Selector="TextBlock.kpiEtiket">
-            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Opacity" Value="0.75" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+
+        <!-- Avatar ve rozetler -->
         <Style Selector="Border.avatar">
-            <Setter Property="Width" Value="44" />
-            <Setter Property="Height" Value="44" />
-            <Setter Property="CornerRadius" Value="22" />
-            <Setter Property="Background" Value="#1565C0" />
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="CornerRadius" Value="23" />
+            <Setter Property="Background" Value="#2563EB" />
         </Style>
-        <!-- Dolgu rengi + beyaz yazı: açık ve koyu temada aynı okunurlukta -->
+
         <Style Selector="Border.rozet">
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="8,2" />
-            <Setter Property="Background" Value="#1565C0" />
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="Background" Value="#2563EB" />
             <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.rozet > TextBlock">
             <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="White" />
         </Style>
+
+        <Style Selector="Border.kucukRozet">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.kucukRozet TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style Selector="Border.etiket">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="Background" Value="{DynamicResource EtiketYuzeyBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.etiket TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource EtiketYaziBrush}" />
+        </Style>
+
+        <!-- Sol menü (koyu lacivert yan çubuk - iki temada da yüksek kontrast) -->
+        <Style Selector="ListBox.yanMenu">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="ListBox.yanMenu ListBoxItem">
+            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Padding" Value="10,9" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.yanMenu ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E3A5F" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="ListBox.yanMenu ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="ListBox.yanMenu ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1D4ED8" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+
+        <Style Selector="Button.yanMenuButon">
+            <Setter Property="Background" Value="#1E293B" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="#334155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Button.yanMenuButon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#334155" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.yanMenuButon:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#475569" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+
+        <!-- Tablo görünümü -->
+        <Style Selector="TableView">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TableViewColumnHeader">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="TableViewCell">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TableViewRow:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SatirSeciliBrush}" />
+        </Style>
+        <Style Selector="TableViewRow:selected">
+            <Setter Property="Background" Value="{DynamicResource SatirSeciliBrush}" />
+        </Style>
+        <Style Selector="TableView.gorselli TableViewRow">
+            <Setter Property="MinHeight" Value="58" />
+        </Style>
+        <Style Selector="TableView.standart TableViewRow">
+            <Setter Property="MinHeight" Value="42" />
+        </Style>
+
+        <!-- Semantik düğme stilleri -->
         <Style Selector="Button.birincil">
-            <Setter Property="Background" Value="#1565C0" />
+            <Setter Property="Background" Value="#2563EB" />
             <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,8" />
         </Style>
-        <Style Selector="Button.tehlike">
-            <Setter Property="Background" Value="#C62828" />
-            <Setter Property="Foreground" Value="White" />
-        </Style>
-        <!-- Fluent temasının üzerine gelme/basma renkleri sınıf rengini ezmesin -->
         <Style Selector="Button.birincil:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#0D47A1" />
+            <Setter Property="Background" Value="#1D4ED8" />
             <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="Button.birincil:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#0B3C8C" />
+            <Setter Property="Background" Value="#1E40AF" />
             <Setter Property="Foreground" Value="White" />
         </Style>
+
+        <Style Selector="Button.basari">
+            <Setter Property="Background" Value="#059669" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,8" />
+        </Style>
+        <Style Selector="Button.basari:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#047857" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.basari:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#065F46" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style Selector="Button.tehlike">
+            <Setter Property="Background" Value="#DC2626" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,8" />
+        </Style>
         <Style Selector="Button.tehlike:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#B71C1C" />
+            <Setter Property="Background" Value="#B91C1C" />
             <Setter Property="Foreground" Value="White" />
         </Style>
         <Style Selector="Button.tehlike:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#8E1616" />
+            <Setter Property="Background" Value="#991B1B" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style Selector="Button.hizliChip">
+            <Setter Property="Background" Value="{DynamicResource VurguYuzeyBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource VurguYaziBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource VurguKenarlikBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.hizliChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2563EB" />
             <Setter Property="Foreground" Value="White" />
         </Style>
     </Application.Styles>
