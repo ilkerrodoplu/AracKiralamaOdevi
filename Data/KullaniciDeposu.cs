@@ -82,6 +82,82 @@ public static class KullaniciDeposu
         return Convert.ToInt32(komut.ExecuteScalar()) > 0;
     }
 
+    public static bool EpostaBaskasindaVarMi(SqliteConnection baglanti, SqliteTransaction? islem,
+                                             string? eposta, int haricId)
+    {
+        using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
+        komut.CommandText =
+            "SELECT COUNT(*) FROM Kullanicilar WHERE Eposta = $e AND Id <> $id;";
+        komut.Parameters.AddWithValue("$e", (eposta ?? "").Trim().ToLowerInvariant());
+        komut.Parameters.AddWithValue("$id", haricId);
+        return Convert.ToInt32(komut.ExecuteScalar()) > 0;
+    }
+
+    // .env ile eşleşen yöneticiyi, yoksa sistemdeki ilk yönetici kaydını döndürür.
+    public static (int Id, string AdSoyad, string Eposta, string Telefon,
+                   string ParolaOzeti, string ParolaTuzu, bool Aktif)?
+        YoneticiKaydiGetir(SqliteConnection baglanti, SqliteTransaction? islem, string? tercihEposta)
+    {
+        string temizEposta = (tercihEposta ?? "").Trim().ToLowerInvariant();
+        using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
+        komut.CommandText = @"
+            SELECT Id, AdSoyad, Eposta, Telefon, ParolaOzeti, ParolaTuzu, Aktif
+            FROM Kullanicilar
+            WHERE Rol = 'Yonetici'
+            ORDER BY CASE WHEN Eposta = $e THEN 0 ELSE 1 END, Id ASC
+            LIMIT 1;";
+        komut.Parameters.AddWithValue("$e", temizEposta);
+
+        using var okuyucu = komut.ExecuteReader();
+        if (!okuyucu.Read())
+            return null;
+
+        return (
+            okuyucu.GetInt32(0),
+            okuyucu.GetString(1),
+            okuyucu.GetString(2),
+            okuyucu.GetString(3),
+            okuyucu.GetString(4),
+            okuyucu.GetString(5),
+            okuyucu.GetInt32(6) == 1
+        );
+    }
+
+    public static void YoneticiBilgileriniGuncelle(
+        SqliteConnection baglanti, SqliteTransaction islem, int id,
+        string adSoyad, string eposta, string telefon,
+        string? yeniOzet, string? yeniTuz)
+    {
+        using var komut = baglanti.CreateCommand();
+        komut.Transaction = islem;
+
+        if (yeniOzet is not null && yeniTuz is not null)
+        {
+            komut.CommandText = @"
+                UPDATE Kullanicilar
+                SET AdSoyad = $ad, Eposta = $e, Telefon = $tel,
+                    ParolaOzeti = $o, ParolaTuzu = $t, Aktif = 1
+                WHERE Id = $id;";
+            komut.Parameters.AddWithValue("$o", yeniOzet);
+            komut.Parameters.AddWithValue("$t", yeniTuz);
+        }
+        else
+        {
+            komut.CommandText = @"
+                UPDATE Kullanicilar
+                SET AdSoyad = $ad, Eposta = $e, Telefon = $tel, Aktif = 1
+                WHERE Id = $id;";
+        }
+
+        komut.Parameters.AddWithValue("$ad", (adSoyad ?? "").Trim());
+        komut.Parameters.AddWithValue("$e", (eposta ?? "").Trim().ToLowerInvariant());
+        komut.Parameters.AddWithValue("$tel", (telefon ?? "").Trim());
+        komut.Parameters.AddWithValue("$id", id);
+        komut.ExecuteNonQuery();
+    }
+
     public static void Ekle(string adSoyad, string eposta, string telefon,
                             string sifre, Rol rol)
     {
