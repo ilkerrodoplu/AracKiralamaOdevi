@@ -93,6 +93,7 @@ public class MainWindowViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        Veritabani.EnvIzleyiciyiDurdur();
         if (_current is IDisposable temizlenebilir)
         {
             temizlenebilir.Dispose();
